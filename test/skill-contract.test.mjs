@@ -33,6 +33,24 @@ const operatingModel = readFileSync(
 );
 
 describe('agent-analytics skill contract', () => {
+  it('uses Agent Analytics MCP tools when the session has them', () => {
+    const mcpFirst = /If the Agent Analytics MCP tools are available in this session, use them\./;
+    assert.match(skill, mcpFirst);
+    assert.match(setupAuth, mcpFirst);
+    assert.match(
+      skill,
+      /Otherwise use `npx --yes @agent-analytics\/cli@0\.5\.43 <command>`, or the API where this skill already names it\./,
+    );
+    assert.match(
+      setupAuth,
+      /Otherwise use the CLI, or the API where the skill already names it:/,
+    );
+    assert.doesNotMatch(skill, /MCP tools, or a locally installed binary unless the user explicitly asks/);
+    assert.doesNotMatch(setupAuth, /or MCP unless the user explicitly asks/);
+    assert.doesNotMatch(skill, /—|–/);
+    assert.doesNotMatch(setupAuth, /—|–/);
+  });
+
   it('pins the official CLI to 0.5.43 everywhere', () => {
     assert.match(skill, /version: 4\.0\.41/);
     assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.43'));
