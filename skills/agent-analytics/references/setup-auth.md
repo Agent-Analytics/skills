@@ -4,13 +4,13 @@ Use this file only when the compact skill needs more detail for setup, authentic
 
 ## Official CLI path
 
-Use live Agent Analytics through:
+If the Agent Analytics MCP tools are available in this session, use them. Otherwise use the CLI, or the API where the skill already names it:
 
 ```bash
 npx --yes @agent-analytics/cli@0.5.43 <command>
 ```
 
-Do not replace it with raw HTTP, local binaries, repo-local scripts, or MCP unless the user explicitly asks.
+Do not replace the CLI with raw HTTP the skill does not name, local binaries, or repo-local scripts unless the user explicitly asks.
 
 ## Browser approval first
 

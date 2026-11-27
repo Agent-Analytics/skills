@@ -1,6 +1,6 @@
 ---
 name: agent-analytics
-description: "Product analytics with your AI agent: set up consent-based tracking, read funnels, paths, retention, experiments, and context, read Web Vitals or page speed with the Pro vitals read (p75 headline, rating, and cwv_pass), read numeric property metrics such as sum of revenue, group one query by a single properties.<key>, use read-only SQL (run_sql or aa sql) only when query or breakdown cannot express it, read one shipped change on ship day + 8 with compare (metric, metric_event page_view, and better=lower for vitals) plus an errors guardrail, then recommend the smallest growth action using the official Agent Analytics CLI."
+description: "Product analytics with your AI agent: set up consent-based tracking, read funnels, paths, retention, experiments, and context, read Web Vitals or page speed with the Pro vitals read (p75 headline, rating, and cwv_pass), read numeric property metrics such as sum of revenue, group one query by a single properties.<key>, use read-only SQL (run_sql or aa sql) only when query or breakdown cannot express it, read one shipped change on ship day + 8 with compare (metric, metric_event page_view, and better=lower for vitals) plus an errors guardrail, then recommend the smallest growth action. If the Agent Analytics MCP tools are available in this session, use them. Otherwise use the official Agent Analytics CLI, or the API this skill already names."
 version: 4.0.41
 author: dannyshmueli
 license: MIT
@@ -32,12 +32,12 @@ metadata:
 
 Product analytics with your AI agent. Use this skill when a user wants an agent to install Agent Analytics, query product behavior, diagnose activation or retention, inspect paths and funnels, run experiment reads, read Web Vitals or page speed, read numeric property metrics, group a query by one event property, use read-only SQL only when query and breakdown cannot express the question, read one shipped change on ship day + 8, check new errors since that ship, or decide what growth action to take next.
 
-The CLI is the execution substrate. Start from the user's codebase, project goals, and product workflows whenever repo access exists. Framework recipes belong in `references/growth-recipes.md`, not as separate skills.
+If the Agent Analytics MCP tools are available in this session, use them. Otherwise use the CLI, or the API where this skill already names it. Start from the user's codebase, project goals, and product workflows whenever repo access exists. Framework recipes belong in `references/growth-recipes.md`, not as separate skills.
 
 ## Mandatory execution policy
 
-- For live Agent Analytics work, use `npx --yes @agent-analytics/cli@0.5.43 <command>`.
-- Do not substitute raw API calls, `curl`, repo-local scripts, MCP tools, or a locally installed binary unless the user explicitly asks.
+- For live Agent Analytics work, use the Agent Analytics MCP tools when they are available in this session. Otherwise use `npx --yes @agent-analytics/cli@0.5.43 <command>`, or the API where this skill already names it.
+- Do not substitute `curl`, repo-local scripts, a locally installed binary, or an API call this skill does not name, unless the user explicitly asks.
 - Use fixed commands first: `projects`, `all-sites`, `create`, `stats`, `insights`, `events`, `properties`, `properties-received`, `breakdown`, `pages`, `paths`, `journey`, `sessions`, `sessions-dist`, `replays`, `retention`, `funnel`, `experiments`, `context`, `compare`, `annotate`, `errors`, `vitals`, `portfolios`, `feedback`, and `upgrade-link`.
 - There is no `report` command in CLI `0.5.43`. Produce the final report yourself from fixed-command outputs instead of calling `report`.
 - For any Web Vitals or page speed question, the first read is the vitals read. CLI `vitals`, MCP `web_vitals`, and API `POST /vitals` are that read. It is Pro and costs one read per call. Use `query` only for narrow aggregations the fixed commands cannot answer, including Pro numeric metrics `sum`, `avg`, `p50`, `p75`, and `p95` with `--property`. `group_by` on that query may add one `properties.<key>`. Use MCP `run_sql` or CLI `aa sql` only when `query` and `breakdown` cannot express the question. Do not start a vitals question with `query`. Do not start broad growth diagnosis with `query`; do not build `--filter` JSON from raw user text. The shipped-change read is `compare`, which is free on all plans and costs one read per call. `compare` with `metric` stays free. The `errors` read is Pro and costs one read per call.
