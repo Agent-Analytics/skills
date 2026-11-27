@@ -1,8 +1,24 @@
 # Agent Analytics Skills
 
-Product analytics with your AI agent.
+**Ask your agent where your site loses signups and what to fix next.** It saves the hour spent in dashboards, and a fix that lifts signups makes money.
 
-This package installs the two canonical Agent Analytics skills for coding-agent workflows: one compact operating skill for setup, instrumentation, analytics reads, and experiment operations, and one structured autoresearch skill for review-ready growth variants.
+**One MCP connection gives your agent the tools and the skill, no separate install:** `claude mcp add agent-analytics --transport http https://mcp.agentanalytics.sh/mcp`. Agents without MCP: `npx skills add agent-analytics/skills`.
+
+**Real output, no account, about 3 seconds** (demo project, Nov 27, 2026):
+
+```text
+$ npx --yes @agent-analytics/cli@0.5.43 --demo funnel agentanalytics-demo --steps "page_view,signup_started,signup"
+  1. page_view        135 strict survivors
+  2. signup_started    33 strict survivors  24% strict conversion
+  3. signup            33 strict survivors  100% strict conversion
+  Overall conversion: 24%
+```
+
+Then ask: "Run a growth audit." The `agent-analytics-growth` skill names the leak (the landing step, not the form), the evidence, and one next fix to test, then moves to your own site.
+
+The MCP server at `mcp.agentanalytics.sh` serves the `agent-analytics` skill through the MCP skills extension (`io.modelcontextprotocol/skills`). Claude Code 2.1.331 and later lists MCP skills in the `/` menu. `agent-analytics-growth` and `agent-analytics-autoresearch` are installed with `npx skills add` until the MCP server vendors them.
+
+This package installs three Agent Analytics skills for coding-agent workflows: `agent-analytics-growth`, the outcome-first entry point; one compact operating skill for setup, instrumentation, analytics reads, and experiment operations; and one structured autoresearch skill for review-ready growth variants.
 
 ```bash
 npx skills add agent-analytics/skills
@@ -17,6 +33,7 @@ npx skills add agent-analytics/skills --list
 Install one skill explicitly:
 
 ```bash
+npx skills add agent-analytics/skills --skill agent-analytics-growth
 npx skills add agent-analytics/skills --skill agent-analytics
 npx skills add agent-analytics/skills --skill agent-analytics-autoresearch
 ```
@@ -24,6 +41,10 @@ npx skills add agent-analytics/skills --skill agent-analytics-autoresearch
 This repo intentionally contains only public skill definitions. The CLI is the execution substrate for live Agent Analytics work; the scanner is an optional helper for URL-only or no-code audits, not the source of truth when repository code is available.
 
 ## Skills
+
+### `agent-analytics-growth`
+
+Find where a site loses signups and the next fix to test. It starts with a no-account audit of the demo project `agentanalytics-demo` (MCP `analytics_funnel` and `get_experiment`, or CLI `--demo`), then hands off to sign-in, tracking, and the free `compare` read on the user's own site. On the user's own site, `query`, funnels, experiments, `errors`, and `vitals` are Pro. `compare` is free on all plans.
 
 ### `agent-analytics`
 
