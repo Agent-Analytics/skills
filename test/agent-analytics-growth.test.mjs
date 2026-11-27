@@ -18,8 +18,8 @@ describe('agent-analytics-growth skill contract', () => {
     assert.match(skill, /agentanalytics-demo/);
     assert.match(skill, /analytics_funnel/);
     assert.match(skill, /get_experiment/);
-    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.43 --demo funnel agentanalytics-demo'));
-    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.43 --demo experiments get exp_demo_signup_cta'));
+    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44 --demo funnel agentanalytics-demo'));
+    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44 --demo experiments get exp_demo_signup_cta'));
   });
 
   it('never presents Pro reads as free', () => {
@@ -41,6 +41,18 @@ describe('agent-analytics-growth skill contract', () => {
 
   it('does not quote fixed demo numbers that roll daily', () => {
     assert.doesNotMatch(skill, /\+53\.1%|29\.2%|135 visitors/);
+  });
+
+  it('gives MCP paths for compare and the paid-tier handoff, with the CLI as fallback', () => {
+    const step3 = skill.split('## Step 3')[1];
+    assert.match(step3, /With the MCP tools: `compare` with `project`, `goal_event` \(the CTA event\), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`/);
+    assert.ok(step3.indexOf('With the MCP tools') < step3.indexOf('npx --yes'));
+    assert.match(skill, /call `account_usage` for the same human payment link/);
+    const core = readFileSync(join(root, 'skills/agent-analytics/SKILL.md'), 'utf8');
+    const setup = readFileSync(join(root, 'skills/agent-analytics/references/setup-auth.md'), 'utf8');
+    assert.doesNotMatch(core, /compatibility: Requires npx/);
+    assert.match(core, /If an MCP tool returns `PRO_REQUIRED`.*call `account_usage`/);
+    assert.match(setup, /With the MCP tools: if a tool returns `PRO_REQUIRED`.*call `account_usage`/);
   });
 
   it('keeps demo numbers apart from user numbers', () => {
