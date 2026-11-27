@@ -52,7 +52,7 @@ describe('agent-analytics skill contract', () => {
   });
 
   it('pins the official CLI to 0.5.44 everywhere', () => {
-    assert.match(skill, /version: 4\.0\.42/);
+    assert.match(skill, /version: 4\.0\.43/);
     assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.ok(readme.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.match(autoresearchSkill, /version: 1\.0\.13/);
@@ -593,7 +593,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(setupAuth, /That level grants `erasures:write`/);
     assert.match(readme, /That level grants the opt-in scope `erasures:write`/);
     assert.match(readme, /only when the user explicitly asked to delete that person/);
-    assert.match(skill, /version: 4\.0\.42/);
+    assert.match(skill, /version: 4\.0\.43/);
     assert.match(skill, /@agent-analytics\/cli@0\.5\.44/);
   });
 
@@ -797,5 +797,28 @@ describe('agent-analytics skill contract', () => {
     assert.match(readme, /On `SQL_BUSY`, `SQL_COOLDOWN`, or `SQL_UPSTREAM_RATE_LIMITED`, wait for `Retry-After` instead of retrying in a loop/);
     assert.doesNotMatch(readme, /at most 2 references|at most twice/i);
     assert.doesNotMatch(readme, /—|–/);
+  });
+
+  it('widens a small-site compare instead of repeating below_min_sample', () => {
+    const smallSite = /weekly denominator unique users are under 200/;
+    const wider = /`window_days` `14` or `28`/;
+    const lowered = /say that you lowered them/;
+    assert.match(skill, smallSite);
+    assert.match(skill, wider);
+    assert.match(skill, /ship day \+ 15 or ship day \+ 29/);
+    assert.match(skill, lowered);
+    assert.match(skill, /do not report `extend` with reason `below_min_sample` as the final read/);
+    assert.match(growthRecipes, smallSite);
+    assert.match(growthRecipes, wider);
+    assert.match(growthRecipes, /ship day \+ 15 for 14 days, or ship day \+ 29 for 28 days/);
+    assert.match(growthRecipes, lowered);
+    assert.match(growthRecipes, /`--min-denominator` and `--min-goal-events`/);
+  });
+
+  it('treats stats and analytics_overview as top events, not the full list', () => {
+    assert.match(skill, /`stats` \(MCP `analytics_overview`\) returns the top events, not the full event list/);
+    assert.match(skill, /Use `properties` and `events` for the full list/);
+    assert.doesNotMatch(skill, /every event/);
+    assert.doesNotMatch(skill, /lists every event/);
   });
 });

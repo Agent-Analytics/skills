@@ -91,4 +91,60 @@ describe('agent-analytics-growth skill contract', () => {
   it('ships an MIT license matching the other Agent Analytics repos', () => {
     assert.match(license, /^MIT License\n\nCopyright \(c\) 2026 Agent Analytics/);
   });
+
+  it('bumps the growth skill version', () => {
+    assert.match(skill, /^version: 0\.2\.1$/m);
+  });
+
+  it('flags a stopped event only when the expected 7-day count is at least 3', () => {
+    const discovery = skill.split('### Event discovery')[1].split('## Step 2b')[0];
+    const step2b = skill.split('## Step 2b')[1].split('## Step 3')[0];
+    const gate = /expected 7-day count is at least 3/;
+    const formula = /30-day unique users for that event \/ 30-day page_view unique users\) times the 7-day page_view unique users on the same host/;
+    const lowTraffic = /say it is low traffic, not stopped/;
+    for (const section of [discovery, step2b]) {
+      assert.match(section, gate);
+      assert.match(section, formula);
+      assert.match(section, lowTraffic);
+      assert.ok(section.search(gate) < section.search(/missing from/));
+      assert.ok(section.search(lowTraffic) < section.search(/missing from/));
+    }
+  });
+
+  it('asks for one demo funnel with breakdown path and a real docs finish rate', () => {
+    const step1 = skill.split('## Step 1')[1].split('## Step 2')[0];
+    assert.match(step1, /`analytics_funnel` once, with `project` `agentanalytics-demo`/);
+    assert.match(step1, /`breakdown` `path`\. One call\./);
+    assert.match(step1, /--breakdown path/);
+    assert.match(step1, /23 of 54/);
+    assert.match(step1, /32 of 52 on `\/`/);
+    assert.match(step1, /Read `breakdowns`/);
+    assert.doesNotMatch(step1, /almost none/);
+    assert.doesNotMatch(step1, /Do not use `paths` or a `path` breakdown/);
+    assert.equal((step1.match(/analytics_funnel/g) || []).length, 1);
+  });
+
+  it('widens compare when weekly denominator users are under 200', () => {
+    const step3 = skill.split('## Step 3')[1];
+    assert.match(step3, /weekly denominator unique users are under 200/);
+    assert.match(step3, /do not report `extend` with reason `below_min_sample` as the final read/);
+    assert.match(step3, /`window_days` `14` or `28`/);
+    assert.match(step3, /ship day \+ 15 or ship day \+ 29/);
+    assert.match(step3, /say that you lowered them/);
+    assert.match(step3, /`--min-denominator` and `--min-goal-events`/);
+  });
+
+  it('calls overview events the top events and sends the full list to properties and events', () => {
+    const discovery = skill.split('### Event discovery')[1].split('## Step 2b')[0];
+    const step2b = skill.split('## Step 2b')[1].split('## Step 3')[0];
+    for (const section of [discovery, step2b]) {
+      assert.match(section, /the `events` list is the top events/i);
+      assert.match(section, /not the full event list/);
+      assert.match(section, /properties and events discovery tools/);
+    }
+    assert.match(discovery, /MCP `properties` \(Pro\), CLI `properties`, and CLI `events`/);
+    assert.doesNotMatch(skill, /every top event/);
+    assert.doesNotMatch(skill, /lists every event/);
+    assert.doesNotMatch(skill, /every event/);
+  });
 });
