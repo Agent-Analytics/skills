@@ -44,7 +44,7 @@ This repo intentionally contains only public skill definitions. The CLI is the e
 
 ### `agent-analytics-growth`
 
-Find where a site loses signups and the next fix to test. It starts with a no-account audit of the demo project `agentanalytics-demo` (MCP `analytics_funnel` and `get_experiment`, or CLI `--demo`), then hands off to sign-in, tracking, and the free `compare` read on the user's own site. On the user's own site, `query`, funnels, experiments, `errors`, and `vitals` are Pro. `compare` is free on all plans.
+Find where a site loses signups and the next fix to test. It starts with a no-account audit of the demo project `agentanalytics-demo` (MCP `analytics_funnel` and `get_experiment`, or CLI `--demo`), then hands off to sign-in and tracking. On the user's own site it gives a first insight from free reads only (`analytics_overview` over 30 and 7 days: the visitor to CTA to signup chain, its biggest drop, and goal events that stopped firing) before naming what Pro adds. `compare` is the free read for a shipped change. `query`, funnels, breakdowns, experiments, `errors`, and `vitals` are Pro.
 
 ### `agent-analytics`
 
