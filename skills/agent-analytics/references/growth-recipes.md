@@ -98,6 +98,8 @@ Pass thresholds as fractions on the nested `rule`. `0.15` = +15% relative lift. 
 
 `compare` with `--ship-date` reads `--days` before that date and `--days` after it. The ship day is excluded. `--days` is `window_days`: an integer multiple of 7, from 1 to 90. Omitted with `--ship-date`, it defaults to 7. Read on ship day + 8 or later so the compare window has no partial day. A window that includes today returns `verdict` `extend` and reason `incomplete_current_day`.
 
+When weekly denominator unique users are under 200, do not leave the read at `extend` with reason `below_min_sample` on a 7-day window. Use `window_days` `14` or `28`. Read on ship day + 15 for 14 days, or ship day + 29 for 28 days, so the window does not include today. Or pass explicit lower `rule.min_denominator` and `rule.min_goal_events` (CLI `--min-denominator` and `--min-goal-events`) and say that you lowered them.
+
 `--denominator` defaults to `page_view`. Do not put `event` in `--filter`. Pass `--goal` and `--denominator`.
 
 CLI flags: `--goal`, `--denominator`, `--ship-date`, `--days`, `--keep-threshold`, `--revert-threshold`, `--min-denominator` (denominator unique users required in each window), `--min-goal-events` (goal converters required across both windows), `--exclude-denominator`, `--filter`, `--json`. For a numeric property, also pass `--metric` and `--better`, and `--metric-event` when the measured event is not the goal. Leave them unset for the conversion-rate read.
@@ -145,7 +147,7 @@ On MCP `compare`, send `goal_event` `landing_signup_cta_clicked`, `denominator_e
 
 `context get <project>` returns every annotation. Analytics responses include annotations for the requested range plus one day before and after. Any other annotation with `occurred_at` inside either window is a confound.
 
-Example defaults, not Agent Analytics policy: 200 denominator unique users per window, 20 goal converters across both windows, keep threshold `0.15` (+15% relative lift), revert threshold `-0.10` (-10% relative lift).
+Example defaults, not Agent Analytics policy: 200 denominator unique users per window, 20 goal converters across both windows, keep threshold `0.15` (+15% relative lift), revert threshold `-0.10` (-10% relative lift). When weekly denominator unique users are under 200, those defaults keep returning `extend` with reason `below_min_sample`. Widen `window_days` to `14` or `28`, or pass lower minimums and say that you lowered them.
 
 ## Numeric property compare
 
