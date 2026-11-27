@@ -52,7 +52,7 @@ describe('agent-analytics skill contract', () => {
   });
 
   it('pins the official CLI to 0.5.44 everywhere', () => {
-    assert.match(skill, /version: 4\.0\.43/);
+    assert.match(skill, /version: 4\.0\.44/);
     assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.ok(readme.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.match(autoresearchSkill, /version: 1\.0\.13/);
@@ -593,7 +593,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(setupAuth, /That level grants `erasures:write`/);
     assert.match(readme, /That level grants the opt-in scope `erasures:write`/);
     assert.match(readme, /only when the user explicitly asked to delete that person/);
-    assert.match(skill, /version: 4\.0\.43/);
+    assert.match(skill, /version: 4\.0\.44/);
     assert.match(skill, /@agent-analytics\/cli@0\.5\.44/);
   });
 
@@ -799,20 +799,33 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(readme, /—|–/);
   });
 
-  it('widens a small-site compare instead of repeating below_min_sample', () => {
+  it('uses a 14-day compare, then lower minimums, and not 28 days early', () => {
     const smallSite = /weekly denominator unique users are under 200/;
-    const wider = /`window_days` `14` or `28`/;
+    const fourteen = /Use `window_days` `14`/;
+    const future = /`compare` rejects a window that ends in the future/;
+    const stillUnder = /14-day compare still has denominator unique users under 200|14-day compare is still under 200 denominator unique users/;
     const lowered = /say that you lowered them/;
+    const notEarly = /Do not use `window_days` `28` unless ship day \+ 29 has already passed/;
     assert.match(skill, smallSite);
-    assert.match(skill, wider);
-    assert.match(skill, /ship day \+ 15 or ship day \+ 29/);
+    assert.match(skill, fourteen);
+    assert.match(skill, /read on ship day \+ 15/);
+    assert.match(skill, future);
+    assert.match(skill, /If ship day \+ 15 has not passed, do not send `window_days` `14`/);
+    assert.match(skill, stillUnder);
     assert.match(skill, lowered);
+    assert.match(skill, notEarly);
     assert.match(skill, /do not report `extend` with reason `below_min_sample` as the final read/);
+    assert.doesNotMatch(skill, /`window_days` `14` or `28`/);
     assert.match(growthRecipes, smallSite);
-    assert.match(growthRecipes, wider);
-    assert.match(growthRecipes, /ship day \+ 15 for 14 days, or ship day \+ 29 for 28 days/);
+    assert.match(growthRecipes, fourteen);
+    assert.match(growthRecipes, /read on ship day \+ 15/);
+    assert.match(growthRecipes, future);
+    assert.match(growthRecipes, stillUnder);
     assert.match(growthRecipes, lowered);
+    assert.match(growthRecipes, notEarly);
     assert.match(growthRecipes, /`--min-denominator` and `--min-goal-events`/);
+    assert.doesNotMatch(growthRecipes, /`window_days` `14` or `28`/);
+    assert.doesNotMatch(growthRecipes, /14` or `28`/);
   });
 
   it('treats stats and analytics_overview as top events, not the full list', () => {

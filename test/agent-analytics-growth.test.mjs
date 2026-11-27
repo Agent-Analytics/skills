@@ -93,21 +93,42 @@ describe('agent-analytics-growth skill contract', () => {
   });
 
   it('bumps the growth skill version', () => {
-    assert.match(skill, /^version: 0\.2\.1$/m);
+    assert.match(skill, /^version: 0\.2\.2$/m);
   });
 
-  it('flags a stopped event only when the expected 7-day count is at least 3', () => {
+  it('starts the own-site read with free-once growth_audit and a hostname', () => {
+    const step2b = skill.split('## Step 2b')[1].split('## Step 3')[0];
+    assert.match(step2b, /Ask the user for the landing hostname, or infer it/);
+    assert.match(step2b, /`growth_audit` is the first own-site read/);
+    assert.match(step2b, /it is free once/);
+    assert.match(step2b, /Call it with `project` and `hostname`/);
+    assert.match(step2b, /`hostname` is one hostname string, or a list of hostnames/);
+    assert.match(step2b, /Pass `cta_event`/);
+    assert.match(step2b, /Pass `signup_event`/);
+    assert.match(step2b, /`exclude_hostnames`/);
+    assert.match(step2b, /Use `analytics_overview` only as a fallback/);
+    assert.ok(step2b.indexOf('growth_audit') < step2b.indexOf('analytics_overview'));
+    assert.match(step2b, /Free once per account: `growth_audit`/);
+    assert.doesNotMatch(step2b, /It uses only free reads/);
+  });
+
+  it('flags a stopped event only from per-host numbers when the expected 7-day count is at least 3', () => {
     const discovery = skill.split('### Event discovery')[1].split('## Step 2b')[0];
     const step2b = skill.split('## Step 2b')[1].split('## Step 3')[0];
     const gate = /expected 7-day count is at least 3/;
     const formula = /30-day unique users for that event \/ 30-day page_view unique users\) times the 7-day page_view unique users on the same host/;
     const lowTraffic = /say it is low traffic, not stopped/;
+    const siteWide = /If the only numbers are site-wide, do not flag the event\. Say the read needs a hostname filter\./;
     for (const section of [discovery, step2b]) {
       assert.match(section, gate);
       assert.match(section, formula);
       assert.match(section, lowTraffic);
+      assert.match(section, /per-host numbers/);
+      assert.match(section, siteWide);
       assert.ok(section.search(gate) < section.search(/missing from/));
       assert.ok(section.search(lowTraffic) < section.search(/missing from/));
+      assert.ok(section.search(siteWide) < section.search(/missing from/));
+      assert.doesNotMatch(section, /use the 7-day page_view unique users from/);
     }
   });
 
@@ -124,14 +145,19 @@ describe('agent-analytics-growth skill contract', () => {
     assert.equal((step1.match(/analytics_funnel/g) || []).length, 1);
   });
 
-  it('widens compare when weekly denominator users are under 200', () => {
+  it('uses a 14-day compare, then lower minimums, and not 28 days early', () => {
     const step3 = skill.split('## Step 3')[1];
     assert.match(step3, /weekly denominator unique users are under 200/);
     assert.match(step3, /do not report `extend` with reason `below_min_sample` as the final read/);
-    assert.match(step3, /`window_days` `14` or `28`/);
-    assert.match(step3, /ship day \+ 15 or ship day \+ 29/);
+    assert.match(step3, /Use `window_days` `14`/);
+    assert.match(step3, /read on ship day \+ 15/);
+    assert.match(step3, /`compare` rejects a window that ends in the future/);
+    assert.match(step3, /If ship day \+ 15 has not passed, do not send `window_days` `14`/);
+    assert.match(step3, /If that 14-day compare still has denominator unique users under 200/);
     assert.match(step3, /say that you lowered them/);
     assert.match(step3, /`--min-denominator` and `--min-goal-events`/);
+    assert.match(step3, /Do not use `window_days` `28` unless ship day \+ 29 has already passed/);
+    assert.doesNotMatch(step3, /`window_days` `14` or `28`/);
   });
 
   it('calls overview events the top events and sends the full list to properties and events', () => {

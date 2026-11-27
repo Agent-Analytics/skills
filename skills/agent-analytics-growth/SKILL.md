@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-growth
 description: "Find where a site loses signups and the next fix to test. Starts with a no-account audit of the Agent Analytics demo project in seconds, then hands off to sign-in, tracking, and the free compare read on the user's own site. Uses the agent-analytics skill for setup and reads."
-version: 0.2.1
+version: 0.2.2
 author: dannyshmueli
 license: MIT
 repository: https://github.com/Agent-Analytics/skills
@@ -79,20 +79,28 @@ Do not assume an event name. Many sites already track their CTA under their own 
 1. `get_project_context` (free): goals, activation events, and the glossary say which events the owner treats as the CTA, signup, and activation.
 2. `analytics_overview` with `days` `30` (free): the `events` list is the top events, each with its count and unique users. It is not the full event list. For the full list, use the properties and events discovery tools: MCP `properties` (Pro), CLI `properties`, and CLI `events`. Pick the CTA, signup, and activation events from names that actually have users.
 3. On Pro, `properties` adds each event's first and last seen dates, and `list_experiments` gives each active test's `goal_event`.
-4. Flag a goal that stopped firing only when the expected 7-day count is at least 3. Expected count is (30-day unique users for that event / 30-day page_view unique users) times the 7-day page_view unique users on the same host. If you do not have that host's page_view users, use the 7-day page_view unique users from `analytics_overview`. If the expected count is under 3, say it is low traffic, not stopped. When the expected count is at least 3, flag the event if it is in the 30-day list but missing from `analytics_overview` with `days` `7`, or its `last seen` date is days before today, or its 7-day users fell far below a quarter of its 30-day users, while `page_view` keeps arriving. When it is a running experiment's goal, say so before reading the experiment. Then check whether the event broke or people simply stopped clicking: the same click under another name (for example a generic `cta_click` on the same page), on the same hostname, rules out a broken event. Filter by `properties.hostname` when several sites share one project and the same path.
+4. Flag a goal that stopped firing only from per-host numbers, and only when the expected 7-day count is at least 3. The 30-day event rate and the 7-day page_view unique users must be for the same hostname. Expected count is (30-day unique users for that event / 30-day page_view unique users) times the 7-day page_view unique users on the same host. If the expected count is under 3, say it is low traffic, not stopped. If the only numbers are site-wide, do not flag the event. Say the read needs a hostname filter. When the expected count is at least 3 on that hostname, flag the event if it is in the 30-day list but missing from the 7-day list for that hostname, or its `last seen` date is days before today, or its 7-day users fell far below a quarter of its 30-day users, while `page_view` keeps arriving. When it is a running experiment's goal, say so before reading the experiment. Then check whether the event broke or people simply stopped clicking: the same click under another name (for example a generic `cta_click` on the same page), on the same hostname, rules out a broken event. Filter by `properties.hostname` when several sites share one project and the same path.
 5. Only when no CTA event exists, add one (for example `data-aa-event="signup_cta_clicked"`) and verify the first one arrives.
 
 ## Step 2b: First insight on the user's own site, free
 
-Do this before any upsell, on the free plan, as soon as the first events arrive (same day is fine; 7 days is better). It uses only free reads.
+Do this before any upsell, on the free plan, as soon as the first events arrive (same day is fine; 7 days is better).
+
+Ask the user for the landing hostname, or infer it from the project's domain when that origin is already known. Pass it on the first read. Do not start from a site-wide overview.
+
+1. `growth_audit` is the first own-site read when the MCP tools are available. It is hosted (`POST /audit`) and it is free once: one successful call, status ok, per account, for the life of the account. Ask before calling it on a free account. A second successful audit needs Pro. Call it with `project` and `hostname`. `hostname` is one hostname string, or a list of hostnames. Pass `cta_event` when Event discovery already found the real signup CTA. Pass `signup_event` when the signup event is known. Send `exclude_hostnames` only when the user named hosts to leave out. An empty `exclude_hostnames` list includes every host. Omitting both `hostname` and `exclude_hostnames` makes the server exclude hosts whose names start with `app.`
+2. Build the answer from that audit: `leak`, `funnel`, `pages`, and `stopped_events`. Quote `filters` and `traffic_by_hostname` so the hostname filter is visible. `stopped_events` uses a threshold of 3 firings, not 3 users, so treat one as a prompt to check tracking, not proof the event broke. Those stopped events are limited to the `hostname` you passed.
+3. Use `analytics_overview` only as a fallback, when `growth_audit` is not in the session, the session is CLI-only, the audit returns status `no_data`, or the call returns `PRO_REQUIRED` with reason `free_audit_used`. Status `no_data`, a 400 validation error, a server error, and 429 `free_audit_in_progress` do not use the free audit. On `free_audit_in_progress`, wait for `Retry-After` and call `growth_audit` again. On `free_audit_used`, explain the block, use the `payment` handoff, then use this overview fallback.
+
+Overview fallback:
 
 1. `analytics_overview` with `project` and `days` `30` (CLI: `stats <project> --days 30`). The `events` list is the top events, each with its count and unique users. It is not the full event list. For the full list, use the properties and events discovery tools (`properties` and `events`). Also read `sessions.bounce_rate`, `countries`, and the daily `timeSeries`.
 2. `analytics_overview` again with `days` `7`.
 
-Build the answer from those two reads only:
+Build the fallback answer from those two reads only:
 
-- Site-wide chain: unique users on `page_view`, then the CTA event, then `signup`, then the activation event (for example `project_created`), with the rate between each pair. The biggest drop is the leak.
-- Stopped events: flag an event as stopped only when the expected 7-day count is at least 3. Expected count is (30-day unique users for that event / 30-day page_view unique users) times the 7-day page_view unique users on the same host. If you do not have that host's page_view users, use the 7-day page_view unique users from these overviews. If the expected count is under 3, say it is low traffic, not stopped. When the expected count is at least 3, an event in the 30-day list that is missing from the 7-day list, or whose 7-day users fell far below a quarter of its 30-day users, may have stopped firing. Say so before reading any test that uses it as a goal.
+- Site-wide chain: unique users on `page_view`, then the CTA event, then `signup`, then the activation event (for example `project_created`), with the rate between each pair. The biggest drop is the leak. Say these users are site-wide, so the leak is not the landing page until a hostname filter is applied.
+- Stopped events: only evaluate a stopped event with per-host numbers, and only when the expected 7-day count is at least 3. The 30-day event rate and the 7-day page_view unique users must be for the same hostname. Expected count is (30-day unique users for that event / 30-day page_view unique users) times the 7-day page_view unique users on the same host. If the expected count is under 3, say it is low traffic, not stopped. If the only numbers are site-wide, do not flag the event. Say the read needs a hostname filter. When the expected count is at least 3 on that hostname, an event in the 30-day list that is missing from the 7-day list, or whose 7-day users fell far below a quarter of its 30-day users, may have stopped firing. Say so before reading any test that uses it as a goal.
 - One more signal if it is clear: bounce rate above 70%, one country with most users, or a day-of-week dip in `timeSeries`.
 
 Answer in the Step 1 shape (leak, evidence, next fix, caveat), with the user's own numbers. Caveats to state: these are site-wide unique users, not an ordered funnel, and server-side events such as `signup` may not join to browser visitors.
@@ -101,6 +109,7 @@ Then, and only then, name what Pro adds for this exact leak: `analytics_funnel` 
 
 Plan limits on the user's own site, so the agent does not promise more than the plan gives:
 
+- Free once per account: `growth_audit`. One successful call (status ok) uses it. A second successful audit needs Pro.
 - Free on all plans: `analytics_overview` (CLI `stats`), `compare` (the shipped-change read, including `compare` with `metric`), `all_sites_overview`, `get_project_context`, `list_projects`, and `account_usage`.
 - Pro: `query`, funnels, experiments, `errors`, and `vitals`, plus `analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`, `analytics_retention`, `sessions`, `properties`, and `run_sql`. The demo opens these only because it is the demo.
 
@@ -121,7 +130,7 @@ npx --yes @agent-analytics/cli@0.5.44 compare <project> --ship-date <YYYY-MM-DD>
 
 Report the API's `verdict` and `reason` (`keep`, `revert`, or `extend`). Do not compute the verdict yourself. Before/after is not causal.
 
-When weekly denominator unique users are under 200 (the 7-day `page_view` unique users, or `denominator_unique_users` on a 7-day compare), do not use `window_days` `7` and do not report `extend` with reason `below_min_sample` as the final read. Use `window_days` `14` or `28` (CLI `--days 14` or `--days 28`) on the compare, and read on ship day + 15 or ship day + 29 so the window does not include today. Or pass explicit lower minimums (`rule.min_denominator` and `rule.min_goal_events`, CLI `--min-denominator` and `--min-goal-events`) and say that you lowered them.
+When weekly denominator unique users are under 200 (the 7-day `page_view` unique users, or `denominator_unique_users` on a 7-day compare), do not use `window_days` `7` and do not report `extend` with reason `below_min_sample` as the final read. Use `window_days` `14` (CLI `--days 14`) and read on ship day + 15 so the window does not include today. `compare` rejects a window that ends in the future. If ship day + 15 has not passed, do not send `window_days` `14`. Pass explicit lower minimums on the completed window and say that you lowered them. If that 14-day compare still has denominator unique users under 200, pass explicit lower minimums (`rule.min_denominator` and `rule.min_goal_events`, CLI `--min-denominator` and `--min-goal-events`) and say that you lowered them. Do not use `window_days` `28` unless ship day + 29 has already passed.
 
 ## Rules
 
