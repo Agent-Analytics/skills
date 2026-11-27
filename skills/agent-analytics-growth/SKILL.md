@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-growth
 description: "Find where a site loses signups and the next fix to test. Starts with a no-account audit of the Agent Analytics demo project in seconds, then hands off to sign-in, tracking, and the free compare read on the user's own site. Wraps the agent-analytics and agent-analytics-autoresearch skills."
-version: 0.1.0
+version: 0.2.0
 author: dannyshmueli
 license: MIT
 repository: https://github.com/Agent-Analytics/skills
@@ -58,14 +58,14 @@ Answer in this shape, using the numbers the reads return, not the example below:
 - Next fix to test: one change aimed at that step.
 - Caveat: what the data cannot prove yet, such as an experiment below its minimum exposures.
 
-Example from a real run on Nov 27, 2026 (numbers can change):
+Example of the shape (demo numbers move every day as the demo window rolls forward, so quote the reads, never these words):
 
-> Leak: the landing step. 135 visitors, 33 started signup (24%). Everyone who started finished (33 of 33), so the form is not the problem.
-> Evidence: the `signup_cta` experiment shows `new_cta` at 29.2% vs control 19.1% (+53.1%, 91% probability best).
-> Next fix to test: the landing CTA, which the experiment already targets.
-> Caveat: 63 of 100 minimum exposures per variant, so it is not a decision yet.
+> Leak: `/docs`. Plenty of visitors start signup there, but almost none finish, while `/pricing` finishes most of its starts.
+> Evidence: the funnel's signup_started to signup step, plus the `signup_cta` experiment, where `new_cta` leads control on start rate.
+> Next fix to test: the signup handoff from the docs page. Shipping `new_cta` alone would not fix it, because the docs leak happens after the click.
+> Caveat: demo data, and the experiment's probability and minimum exposures decide whether `new_cta` is a call yet.
 
-Do not use `paths` or a `path` breakdown for this step. On the demo project they return no paths or a single `/` row today.
+Do not use `paths` or a `path` breakdown for this step unless the funnel above already shows more than one entry page; an older demo refresh left a single `/` row.
 
 State plainly that this is demo data. Do not present demo numbers as the user's numbers.
 
@@ -77,10 +77,27 @@ Ask before signing in. Then follow the `agent-analytics` skill:
 2. Create or identify the project and install the project-owned tracker with consent.
 3. Add a named event for the signup CTA (for example `data-aa-event="signup_cta_clicked"`) and verify the first useful event.
 
+## Step 2b: First insight on the user's own site, free
+
+Do this before any upsell, on the free plan, as soon as the first events arrive (same day is fine; 7 days is better). It uses only free reads.
+
+1. `analytics_overview` with `project` and `days` `30` (CLI: `stats <project> --days 30`). The `events` list has each event's count and unique users. Also read `sessions.bounce_rate`, `countries`, and the daily `timeSeries`.
+2. `analytics_overview` again with `days` `7`.
+
+Build the answer from those two reads only:
+
+- Site-wide chain: unique users on `page_view`, then the CTA event, then `signup`, then the activation event (for example `project_created`), with the rate between each pair. The biggest drop is the leak.
+- Stopped events: an event in the 30-day list that is missing from the 7-day list, or whose 7-day users fell far below a quarter of its 30-day users, may have stopped firing. Say so before reading any test that uses it as a goal.
+- One more signal if it is clear: bounce rate above 70%, one country with most users, or a day-of-week dip in `timeSeries`.
+
+Answer in the Step 1 shape (leak, evidence, next fix, caveat), with the user's own numbers. Caveats to state: these are site-wide unique users, not an ordered funnel, and server-side events such as `signup` may not join to browser visitors.
+
+Then, and only then, name what Pro adds for this exact leak: `analytics_funnel` for the ordered steps, `analytics_breakdown` by `path` to find the page that leaks, and `get_experiment` to test the fix. One sentence, tied to the leak just found.
+
 Plan limits on the user's own site, so the agent does not promise more than the plan gives:
 
-- Free on all plans: `compare`, the shipped-change read, including `compare` with `metric`.
-- Pro: `query`, funnels, experiments, `errors`, and `vitals`. The demo opens funnels and experiments only because it is the demo.
+- Free on all plans: `analytics_overview` (CLI `stats`), `compare` (the shipped-change read, including `compare` with `metric`), `all_sites_overview`, `get_project_context`, `list_projects`, and `account_usage`.
+- Pro: `query`, funnels, experiments, `errors`, and `vitals`, plus `analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`, `analytics_retention`, `sessions`, `properties`, and `run_sql`. The demo opens these only because it is the demo.
 
 If a read returns `PRO_REQUIRED` or a free-tier cap, explain what was blocked and use the paid-tier handoff in the `agent-analytics` skill. Do not change pricing, checkout, or plan settings.
 

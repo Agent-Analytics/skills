@@ -24,9 +24,23 @@ describe('agent-analytics-growth skill contract', () => {
 
   it('never presents Pro reads as free', () => {
     assert.match(skill, /Pro: `query`, funnels, experiments, `errors`, and `vitals`/);
-    assert.match(skill, /Free on all plans: `compare`/);
+    assert.match(skill, /Free on all plans: `analytics_overview` \(CLI `stats`\), `compare`/);
+    assert.match(skill, /`analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`/);
     assert.match(skill, /Never claim Pro reads are free/);
     assert.match(skill, /Do not change pricing, checkout, or plan settings/);
+  });
+
+  it('gives a free own-site first insight before any upsell', () => {
+    const step = skill.split('## Step 2b')[1].split('## Step 3')[0];
+    assert.match(step, /analytics_overview` with `project` and `days` `30`/);
+    assert.match(step, /`days` `7`/);
+    assert.match(step, /Stopped events/);
+    assert.match(step, /Then, and only then, name what Pro adds for this exact leak/);
+    assert.ok(step.indexOf('Site-wide chain') < step.indexOf('what Pro adds'));
+  });
+
+  it('does not quote fixed demo numbers that roll daily', () => {
+    assert.doesNotMatch(skill, /\+53\.1%|29\.2%|135 visitors/);
   });
 
   it('keeps demo numbers apart from user numbers', () => {
