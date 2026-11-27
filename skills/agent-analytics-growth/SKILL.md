@@ -1,6 +1,6 @@
 ---
 name: agent-analytics-growth
-description: "Find where a site loses signups and the next fix to test. Starts with a no-account audit of the Agent Analytics demo project in seconds, then hands off to sign-in, tracking, and the free compare read on the user's own site. Wraps the agent-analytics and agent-analytics-autoresearch skills."
+description: "Find where a site loses signups and the next fix to test. Starts with a no-account audit of the Agent Analytics demo project in seconds, then hands off to sign-in, tracking, and the free compare read on the user's own site. Uses the agent-analytics skill for setup and reads."
 version: 0.2.0
 author: dannyshmueli
 license: MIT
@@ -28,12 +28,7 @@ Use this skill when the user asks where they lose signups, why conversion is low
 
 The outcome: one leak, one piece of evidence, and one next fix to test. Saves the hour spent clicking through dashboards. A fix that lifts signups makes money.
 
-This skill is the entry point. It wraps two skills from the same repo:
-
-- `agent-analytics` for sign-in, project setup, tracking, reads, and the paid-tier handoff.
-- `agent-analytics-autoresearch` for review-ready copy variants once a leak is known.
-
-If either skill is installed, follow its rules for anything beyond this flow.
+This skill is the entry point. It uses the `agent-analytics` skill (served by the same MCP server, or installed from the same repo) for sign-in, project setup, tracking, reads, and the paid-tier handoff. Follow its rules for anything beyond this flow.
 
 ## Step 1: Demo audit, no account (under 60 seconds)
 
@@ -75,7 +70,17 @@ Ask before signing in. Then follow the `agent-analytics` skill:
 
 1. Sign in with normal browser approval. Request the lowest access level that fits.
 2. Create or identify the project and install the project-owned tracker with consent.
-3. Add a named event for the signup CTA (for example `data-aa-event="signup_cta_clicked"`) and verify the first useful event.
+3. Discover the events that already fire before adding any (see Event discovery below). Add a named CTA event only if none exists, and verify the first one arrives.
+
+### Event discovery, before choosing a goal
+
+Do not assume an event name. Many sites already track their CTA under their own name, and a name copied from an example may have no rows.
+
+1. `get_project_context` (free): goals, activation events, and the glossary say which events the owner treats as the CTA, signup, and activation.
+2. `analytics_overview` with `days` `30` (free): the `events` list is every top event with its count and unique users. Pick the CTA, signup, and activation events from names that actually have users.
+3. On Pro, `properties` adds each event's first and last seen dates, and `list_experiments` gives each active test's `goal_event`.
+4. Flag a goal that stopped firing: an event in the 30-day list but missing from `analytics_overview` with `days` `7`, or a `last seen` date days before today, while `page_view` keeps arriving. When it is a running experiment's goal, say so before reading the experiment. Then check whether the event broke or people simply stopped clicking: the same click under another name (for example a generic `cta_click` on the same page), on the same hostname, rules out a broken event. Filter by `properties.hostname` when several sites share one project and the same path.
+5. Only when no CTA event exists, add one (for example `data-aa-event="signup_cta_clicked"`) and verify the first one arrives.
 
 ## Step 2b: First insight on the user's own site, free
 
@@ -103,15 +108,15 @@ If a read returns `PRO_REQUIRED` or a free-tier cap, explain what was blocked. W
 
 ## Step 3: Ship one fix and read it for free
 
-1. If the leak is copy, offer `agent-analytics-autoresearch` to produce two review-ready variants. Do not edit production copy without the user's approval.
+1. If the leak is copy, draft two review-ready variants of that one element for the user. Do not edit production copy without the user's approval.
 2. After the user ships one change, read it once on ship day + 8 with `compare`.
 
-With the MCP tools: `compare` with `project`, `goal_event` (the CTA event), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`.
+With the MCP tools: `compare` with `project`, `goal_event` (the CTA event found in Event discovery), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`.
 
 Otherwise use the CLI:
 
 ```bash
-npx --yes @agent-analytics/cli@0.5.44 compare <project> --ship-date <YYYY-MM-DD> --days 7 --goal signup_cta_clicked --denominator page_view
+npx --yes @agent-analytics/cli@0.5.44 compare <project> --ship-date <YYYY-MM-DD> --days 7 --goal <cta_event> --denominator page_view
 ```
 
 Report the API's `verdict` and `reason` (`keep`, `revert`, or `extend`). Do not compute the verdict yourself. Before/after is not causal.
