@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
-const skill = readFileSync(join(root, 'skills/growth-audit/SKILL.md'), 'utf8');
+const skill = readFileSync(join(root, 'skills/agent-analytics-growth/SKILL.md'), 'utf8');
 const readme = readFileSync(join(root, 'README.md'), 'utf8');
 const license = readFileSync(join(root, 'LICENSE'), 'utf8');
 
-describe('growth-audit skill contract', () => {
+describe('agent-analytics-growth skill contract', () => {
   it('has frontmatter with the outcome-first name', () => {
-    assert.match(skill, /^---\nname: growth-audit\n/);
+    assert.match(skill, /^---\nname: agent-analytics-growth\n/);
     assert.match(skill, /description: "Find where a site loses signups/);
   });
 
@@ -44,7 +44,7 @@ describe('growth-audit skill contract', () => {
     assert.ok(top.includes('claude mcp add agent-analytics --transport http https://mcp.agentanalytics.sh/mcp'));
     assert.ok(top.includes('npx skills add agent-analytics/skills'));
     assert.match(top, /Overall conversion: 24%/);
-    assert.ok(readme.includes('npx skills add agent-analytics/skills --skill growth-audit'));
+    assert.ok(readme.includes('npx skills add agent-analytics/skills --skill agent-analytics-growth'));
   });
 
   it('ships an MIT license matching the other Agent Analytics repos', () => {

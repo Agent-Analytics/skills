@@ -1,5 +1,5 @@
 ---
-name: growth-audit
+name: agent-analytics-growth
 description: "Find where a site loses signups and the next fix to test. Starts with a no-account audit of the Agent Analytics demo project in seconds, then hands off to sign-in, tracking, and the free compare read on the user's own site. Wraps the agent-analytics and agent-analytics-autoresearch skills."
 version: 0.1.0
 author: dannyshmueli
@@ -14,7 +14,7 @@ tags:
   - conversion
   - experiments
 provides:
-  - capability: growth-audit
+  - capability: agent-analytics-growth
 metadata:
   openclaw:
     requires:
@@ -22,7 +22,7 @@ metadata:
         - npx
 ---
 
-# Growth Audit
+# Agent Analytics Growth
 
 Use this skill when the user asks where they lose signups, why conversion is low, what to fix next on a landing page, or wants to see what Agent Analytics does before signing up.
 
