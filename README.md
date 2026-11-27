@@ -7,7 +7,7 @@
 **Real output, no account, about 3 seconds** (demo project, Nov 27, 2026):
 
 ```text
-$ npx --yes @agent-analytics/cli@0.5.43 --demo funnel agentanalytics-demo --steps "page_view,signup_started,signup"
+$ npx --yes @agent-analytics/cli@0.5.44 --demo funnel agentanalytics-demo --steps "page_view,signup_started,signup"
   1. page_view        135 strict survivors
   2. signup_started    33 strict survivors  24% strict conversion
   3. signup            33 strict survivors  100% strict conversion
@@ -76,10 +76,10 @@ Set up Agent Analytics for this project. If browser approval is needed, open it 
 Use normal browser approval first in Claude Code, Codex, Cursor, and local CLI runtimes:
 
 ```bash
-npx --yes @agent-analytics/cli@0.5.43 login --level admin
-npx --yes @agent-analytics/cli@0.5.43 create my-site --domain https://mysite.com
-npx --yes @agent-analytics/cli@0.5.43 login --project my-site --level read
-npx --yes @agent-analytics/cli@0.5.43 events my-site --event <first_useful_event> --days 7 --limit 20
+npx --yes @agent-analytics/cli@0.5.44 login --level admin
+npx --yes @agent-analytics/cli@0.5.44 create my-site --domain https://mysite.com
+npx --yes @agent-analytics/cli@0.5.44 login --project my-site --level read
+npx --yes @agent-analytics/cli@0.5.44 events my-site --event <first_useful_event> --days 7 --limit 20
 ```
 
 When the project already exists, name it: `login --project <name> --level read`. Request the lowest level that fits. Read is the default. Request manage only when the user asked to change data or erase someone. When the account has no project yet, or the user asks to create one, log in with `--level admin` and no `--project` (All projects), run create, then use read or manage for normal work. Creating a project needs admin with All projects. Context, annotations, experiments, feedback and replay writes need manage. A 404 on another project means the session is limited to its granted project. `whoami` shows the granted project and level; `legacy` means an older all-projects session.

@@ -47,8 +47,8 @@ If the Agent Analytics MCP tools are available in this session, use them:
 Otherwise use the CLI:
 
 ```bash
-npx --yes @agent-analytics/cli@0.5.43 --demo funnel agentanalytics-demo --steps "page_view,signup_started,signup"
-npx --yes @agent-analytics/cli@0.5.43 --demo experiments get exp_demo_signup_cta
+npx --yes @agent-analytics/cli@0.5.44 --demo funnel agentanalytics-demo --steps "page_view,signup_started,signup"
+npx --yes @agent-analytics/cli@0.5.44 --demo experiments get exp_demo_signup_cta
 ```
 
 Answer in this shape, using the numbers the reads return, not the example below:
@@ -99,15 +99,19 @@ Plan limits on the user's own site, so the agent does not promise more than the 
 - Free on all plans: `analytics_overview` (CLI `stats`), `compare` (the shipped-change read, including `compare` with `metric`), `all_sites_overview`, `get_project_context`, `list_projects`, and `account_usage`.
 - Pro: `query`, funnels, experiments, `errors`, and `vitals`, plus `analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`, `analytics_retention`, `sessions`, `properties`, and `run_sql`. The demo opens these only because it is the demo.
 
-If a read returns `PRO_REQUIRED` or a free-tier cap, explain what was blocked and use the paid-tier handoff in the `agent-analytics` skill. Do not change pricing, checkout, or plan settings.
+If a read returns `PRO_REQUIRED` or a free-tier cap, explain what was blocked. With the MCP tools, use the `payment` handoff in the error, or call `account_usage` for the same human payment link, then call `account_usage` again after the user upgrades and retry. With the CLI, use the paid-tier handoff in the `agent-analytics` skill. Do not change pricing, checkout, or plan settings.
 
 ## Step 3: Ship one fix and read it for free
 
 1. If the leak is copy, offer `agent-analytics-autoresearch` to produce two review-ready variants. Do not edit production copy without the user's approval.
-2. After the user ships one change, read it once on ship day + 8 with `compare`:
+2. After the user ships one change, read it once on ship day + 8 with `compare`.
+
+With the MCP tools: `compare` with `project`, `goal_event` (the CTA event), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`.
+
+Otherwise use the CLI:
 
 ```bash
-npx --yes @agent-analytics/cli@0.5.43 compare <project> --ship-date <YYYY-MM-DD> --days 7 --goal signup_cta_clicked --denominator page_view
+npx --yes @agent-analytics/cli@0.5.44 compare <project> --ship-date <YYYY-MM-DD> --days 7 --goal signup_cta_clicked --denominator page_view
 ```
 
 Report the API's `verdict` and `reason` (`keep`, `revert`, or `extend`). Do not compute the verdict yourself. Before/after is not causal.
