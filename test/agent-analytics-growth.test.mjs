@@ -45,7 +45,7 @@ describe('agent-analytics-growth skill contract', () => {
 
   it('gives MCP paths for compare and the paid-tier handoff, with the CLI as fallback', () => {
     const step3 = skill.split('## Step 3')[1];
-    assert.match(step3, /With the MCP tools: `compare` with `project`, `goal_event` \(the CTA event\), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`/);
+    assert.match(step3, /With the MCP tools: `compare` with `project`, `goal_event` \(the CTA event[^)]*\), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`/);
     assert.ok(step3.indexOf('With the MCP tools') < step3.indexOf('npx --yes'));
     assert.match(skill, /call `account_usage` for the same human payment link/);
     const core = readFileSync(join(root, 'skills/agent-analytics/SKILL.md'), 'utf8');
@@ -53,6 +53,21 @@ describe('agent-analytics-growth skill contract', () => {
     assert.doesNotMatch(core, /compatibility: Requires npx/);
     assert.match(core, /If an MCP tool returns `PRO_REQUIRED`.*call `account_usage`/);
     assert.match(setup, /With the MCP tools: if a tool returns `PRO_REQUIRED`.*call `account_usage`/);
+  });
+
+  it('discovers real events before choosing a goal and flags goals that stopped firing', () => {
+    const discovery = skill.split('### Event discovery')[1].split('## Step 2b')[0];
+    assert.match(discovery, /Do not assume an event name/);
+    assert.match(discovery, /`get_project_context` \(free\)/);
+    assert.match(discovery, /`analytics_overview` with `days` `30` \(free\)/);
+    assert.match(discovery, /Flag a goal that stopped firing/);
+    assert.match(discovery, /properties\.hostname/);
+    assert.match(discovery, /Only when no CTA event exists, add one/);
+    assert.doesNotMatch(skill.split('## Step 3')[1], /signup_cta_clicked/);
+  });
+
+  it('does not send agents to a skill the MCP server does not serve', () => {
+    assert.doesNotMatch(skill, /autoresearch/);
   });
 
   it('keeps demo numbers apart from user numbers', () => {
