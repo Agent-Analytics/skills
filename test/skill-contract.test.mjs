@@ -52,7 +52,7 @@ describe('agent-analytics skill contract', () => {
   });
 
   it('pins the official CLI to 0.5.44 everywhere', () => {
-    assert.match(skill, /version: 4\.0\.41/);
+    assert.match(skill, /version: 4\.0\.42/);
     assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.ok(readme.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.match(autoresearchSkill, /version: 1\.0\.13/);
@@ -593,7 +593,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(setupAuth, /That level grants `erasures:write`/);
     assert.match(readme, /That level grants the opt-in scope `erasures:write`/);
     assert.match(readme, /only when the user explicitly asked to delete that person/);
-    assert.match(skill, /version: 4\.0\.41/);
+    assert.match(skill, /version: 4\.0\.42/);
     assert.match(skill, /@agent-analytics\/cli@0\.5\.44/);
   });
 
