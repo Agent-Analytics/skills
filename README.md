@@ -16,7 +16,7 @@ $ npx --yes @agent-analytics/cli@0.5.43 --demo funnel agentanalytics-demo --step
 
 Then ask: "Run a growth audit." The `agent-analytics-growth` skill names the leak (the landing step, not the form), the evidence, and one next fix to test, then moves to your own site.
 
-The MCP server at `mcp.agentanalytics.sh` serves the `agent-analytics` skill through the MCP skills extension (`io.modelcontextprotocol/skills`). Claude Code 2.1.331 and later lists MCP skills in the `/` menu. `agent-analytics-growth` and `agent-analytics-autoresearch` are installed with `npx skills add` until the MCP server vendors them.
+The MCP server at `mcp.agentanalytics.sh` serves the `agent-analytics` skill through the MCP skills extension (`io.modelcontextprotocol/skills`). Claude Code 2.1.332 and later lists MCP skills in the `/` menu. `agent-analytics-growth` and `agent-analytics-autoresearch` are installed with `npx skills add` until the MCP server vendors them.
 
 This package installs three Agent Analytics skills for coding-agent workflows: `agent-analytics-growth`, the outcome-first entry point; one compact operating skill for setup, instrumentation, analytics reads, and experiment operations; and one structured autoresearch skill for review-ready growth variants.
 
