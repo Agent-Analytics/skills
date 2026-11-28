@@ -9,5 +9,13 @@
   "homepage": "https://agentanalytics.sh/?utm_source=claude-directory&utm_medium=listing",
   "repository": "https://github.com/Agent-Analytics/skills",
   "license": "MIT",
-  "keywords": ["analytics", "growth", "signups", "conversion", "ab-testing", "mcp"]
+  "keywords": [
+    "analytics",
+    "growth",
+    "signups",
+    "conversion",
+    "ab-testing",
+    "mcp"
+  ],
+  "privacyPolicyUrl": "https://agentanalytics.sh/privacy/"
 }

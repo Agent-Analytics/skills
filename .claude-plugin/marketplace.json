@@ -4,6 +4,9 @@
     "name": "Agent Analytics",
     "url": "https://agentanalytics.sh"
   },
+  "metadata": {
+    "description": "agentanalytics.sh: ask your agent where your site loses signups and what to fix next."
+  },
   "plugins": [
     {
       "name": "agent-analytics",
