@@ -1,0 +1,21 @@
+{
+  "name": "agent-analytics",
+  "version": "0.2.2",
+  "description": "agentanalytics.sh: ask your agent where your site loses signups and what to fix next. Includes the hosted MCP connection and three skills.",
+  "author": {
+    "name": "Agent Analytics",
+    "url": "https://agentanalytics.sh"
+  },
+  "homepage": "https://agentanalytics.sh/?utm_source=claude-directory&utm_medium=listing",
+  "repository": "https://github.com/Agent-Analytics/skills",
+  "license": "MIT",
+  "keywords": [
+    "analytics",
+    "growth",
+    "signups",
+    "conversion",
+    "ab-testing",
+    "mcp"
+  ],
+  "privacyPolicyUrl": "https://agentanalytics.sh/privacy/"
+}
