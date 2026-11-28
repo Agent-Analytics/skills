@@ -1,0 +1,14 @@
+{
+  "name": "agent-analytics",
+  "owner": {
+    "name": "Agent Analytics",
+    "url": "https://agentanalytics.sh"
+  },
+  "plugins": [
+    {
+      "name": "agent-analytics",
+      "source": "./",
+      "description": "agentanalytics.sh: ask your agent where your site loses signups and what to fix next."
+    }
+  ]
+}
