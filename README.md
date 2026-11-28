@@ -6,6 +6,7 @@
 
 **Claude Code plugin** (MCP connection plus all three skills): `/plugin marketplace add Agent-Analytics/skills`, then `/plugin install agent-analytics --marketplace Agent-Analytics/skills`. Cursor reads the same repo through `.cursor-plugin/plugin.json`.
 
+
 **Real output, no account, about 3 seconds** (demo project, Nov 27, 2026):
 
 ```text
