@@ -1,6 +1,6 @@
 ---
 name: agent-analytics
-description: "Product analytics with your AI agent: set up consent-based tracking, read funnels, paths, retention, experiments, and context, read Web Vitals or page speed with the Pro vitals read (p75 headline, rating, and cwv_pass), read numeric property metrics such as sum of revenue, group one query by a single properties.<key>, use read-only SQL (run_sql or aa sql) only when query or breakdown cannot express it, read one shipped change on ship day + 8 with compare (metric, metric_event page_view, and better=lower for vitals) plus an errors guardrail, then recommend the smallest growth action. If the Agent Analytics MCP tools are available in this session, use them. Otherwise use the official Agent Analytics CLI, or the API this skill already names."
+description: "Use when a user wants their agent to find where a site loses signups or to install Agent Analytics, read funnels, paths, retention, experiments, Web Vitals, or a shipped change, check new errors after that ship, and recommend the smallest growth action. Set up consent-based tracking, read numeric property metrics, group one query by a single properties.<key>, and use read-only SQL only when query or breakdown cannot express it. If the Agent Analytics MCP tools are available in this session, use them. Otherwise use the official Agent Analytics CLI, or the API this skill already names."
 version: 4.0.44
 author: dannyshmueli
 license: MIT

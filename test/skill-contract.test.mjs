@@ -33,6 +33,13 @@ const operatingModel = readFileSync(
 );
 
 describe('agent-analytics skill contract', () => {
+  it('opens the description with when to use the skill', () => {
+    assert.match(
+      skill,
+      /^---\nname: agent-analytics\ndescription: "Use when a user wants their agent to find where a site loses signups or to install Agent Analytics,/,
+    );
+  });
+
   it('uses Agent Analytics MCP tools when the session has them', () => {
     const mcpFirst = /If the Agent Analytics MCP tools are available in this session, use them\./;
     assert.match(skill, mcpFirst);
