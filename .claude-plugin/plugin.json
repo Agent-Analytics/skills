@@ -1,4 +1,5 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-analytics",
   "version": "0.2.2",
   "description": "agentanalytics.sh: ask your agent where your site loses signups and what to fix next. Includes the hosted MCP connection and three skills.",
