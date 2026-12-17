@@ -1,12 +1,12 @@
 ---
 name: agent-analytics-autoresearch
-description: "Run an autoresearch-style growth loop for landing pages, onboarding, pricing, and experiment candidates. Collect or read analytics snapshots, preserve product truth, generate/critique/synthesize variants, blind-rank with Borda scoring, and output two review-ready A/B test variants. Works with any analytics data; best with Agent Analytics CLI/API."
-version: 1.0.13
+description: "Run an autoresearch-style growth loop for landing pages, onboarding, pricing, and experiment candidates. Collect or read analytics snapshots, preserve product truth, generate/critique/synthesize variants, blind-rank with Borda scoring, and output two review-ready A/B test variants. Works with any analytics data; best with the Agent Analytics MCP tools."
+version: 1.0.14
 author: dannyshmueli
 license: MIT
 repository: https://github.com/Agent-Analytics/skills
 homepage: https://agentanalytics.sh
-compatibility: Requires a coding agent that can read and write local files. Agent Analytics data collection requires npx and browser approval or detached login. The loop can also run from pasted reports, SQL output, CSV exports, or existing analytics files.
+compatibility: Requires a coding agent that can read and write local files. Live Agent Analytics data comes from the hosted MCP server at https://mcp.agentanalytics.sh/mcp (OAuth 2.1). The loop can also run from pasted reports, SQL output, CSV exports, or existing analytics files.
 tags:
   - analytics
   - autoresearch
@@ -19,11 +19,6 @@ provides:
   - capability: ab-testing
   - capability: growth-experiments
   - capability: landing-page-optimization
-metadata:
-  openclaw:
-    requires:
-      anyBins:
-        - npx
 ---
 
 # Agent Analytics Autoresearch
@@ -60,9 +55,9 @@ The loop needs:
 - analytics snapshot or data brief
 - drift constraints
 
-Agent Analytics is preferred, but not required. Accept any evidence source: Agent Analytics CLI/API, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, dashboard screenshots summarized by the user, or hand-written notes.
+Agent Analytics is preferred, but not required. Accept any evidence source: the Agent Analytics MCP tools, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, dashboard screenshots summarized by the user, or hand-written notes.
 
-When Agent Analytics is the evidence source, use project context as the self-improving product memory for the loop. Read `context get <project>` before collecting a snapshot, fold `project_context` into the product truth and metric definitions, and keep activation/event meaning separate per project or domain. After a human correction, scanner result, completed experiment, or repeated measured finding, update context only with durable product truth. Save activation definitions, event meanings, stable goals, and confirmed interpretations; skip weekly numbers, temporary spikes, pasted reports, PII, and unconfirmed guesses.
+When Agent Analytics is the evidence source, use project context as the self-improving product memory for the loop. Call `get_project_context` before collecting a snapshot, fold `project_context` into the product truth and metric definitions, and keep activation/event meaning separate per project or domain. After a human correction, scanner result, completed experiment, or repeated measured finding, update context only with durable product truth. Save activation definitions, event meanings, stable goals, and confirmed interpretations; skip weekly numbers, temporary spikes, pasted reports, PII, and unconfirmed guesses.
 
 ## Quick Start
 
@@ -78,13 +73,7 @@ Then fill `brief.md`, collect or paste data, and run the loop:
 Read brief.md and run the autoresearch growth loop. Use the latest data snapshot. Run 5 rounds. Append one row per round to results.tsv and write final_variants.md with two distinct variants for review.
 ```
 
-When using Agent Analytics, collect a snapshot:
-
-```bash
-bash <skill_dir>/scripts/collect_agent_analytics_snapshot.sh my-site signup cta_click
-```
-
-If `<skill_dir>` is not obvious in the runtime, read the script from this skill's `scripts/` folder and run an equivalent local command.
+When using Agent Analytics, collect the snapshot with the MCP tools in Agent Analytics Snapshot. Do not download a package to collect that data.
 
 ## References
 
@@ -126,32 +115,22 @@ The outer loop prevents the LLM panel from becoming the final judge. LLMs genera
 
 ## Agent Analytics Snapshot
 
-Use the official CLI when collecting live Agent Analytics data:
+Collect live Agent Analytics data with the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 on that server. If those tools are not connected yet, connect that server and finish sign-in, then call the tools below. Do not shell out, and do not download a package.
 
-```bash
-npx --yes @agent-analytics/cli@0.5.44 insights "$PROJECT_SLUG" --period 7d
-npx --yes @agent-analytics/cli@0.5.44 pages "$PROJECT_SLUG" --since 7d
-npx --yes @agent-analytics/cli@0.5.44 funnel "$PROJECT_SLUG" --steps "page_view,$PROXY_EVENT,$PRIMARY_EVENT" --since 7d
-npx --yes @agent-analytics/cli@0.5.44 events "$PROJECT_SLUG" --event "$PROXY_EVENT" --days 7 --limit 50
-npx --yes @agent-analytics/cli@0.5.44 events "$PROJECT_SLUG" --event "$PRIMARY_EVENT" --days 7 --limit 50
-npx --yes @agent-analytics/cli@0.5.44 experiments list "$PROJECT_SLUG"
-```
+Pass `project` as the project name. Record each result, including a failed call. Never invent numbers. Treat a missing result as missing, not zero.
 
-A post-ship or post-experiment read uses the regular `agent-analytics` skill's change read. `compare` is free. For hosted LCP, pass `metric` `p75(cwv_lcp)` with `better` `lower` and `metric_event` `page_view`. Hosted stores `cwv_*` on `page_view`. Self-hosted core stores `$web_vitals`. Default install snippets include `data-track-vitals="true"`. A vitals or page speed question that is not this before/after read uses the vitals read first (CLI `vitals`, MCP `web_vitals`, API `POST /vitals`). p75 is the headline. `cwv_pass` is true when LCP, INP, and CLS p75 are all good. Or pass `metric` `sum(revenue)` with `better` `higher` when the goal event is `purchase`. In v1 a threshold hit returns `extend` with reason `no_interval_for_metric`. Report `lift`, `raw_lift`, and window `value`. That reason is not a keep or a revert. Beside that compare, run:
+1. `get_project_context` with `project`.
+2. `analytics_insights` with `project` and `period` `7d`.
+3. `analytics_pages` with `project` and `type` `both`.
+4. `analytics_funnel` with `project`, `since` `7d`, and `steps` `[{"event":"page_view"},{"event":"<proxy_event>"},{"event":"<primary_event>"}]`.
+5. `query` for the proxy event, then again for the primary event. Each call uses `metrics` `["event_count","unique_users"]`, `filters` `[{"field":"event","op":"eq","value":"<event>"}]`, `date_from` `7d`, and `limit` `50`.
+6. `list_experiments` with `project`.
 
-```bash
-npx --yes @agent-analytics/cli@0.5.44 errors "$PROJECT_SLUG" --since 7d --new-since <ship date>
-```
+A post-ship or post-experiment read uses the regular `agent-analytics` skill's change read. `compare` is free. For hosted LCP, pass `metric` `p75(cwv_lcp)` with `better` `lower` and `metric_event` `page_view`. Hosted stores `cwv_*` on `page_view`. Self-hosted core stores `$web_vitals`. Default install snippets include `data-track-vitals="true"`. A vitals or page speed question that is not this before/after read uses the vitals read first (`web_vitals`). p75 is the headline. `cwv_pass` is true when LCP, INP, and CLS p75 are all good. Or pass `metric` `sum(revenue)` with `better` `higher` when the goal event is `purchase`. In v1 a threshold hit returns `extend` with reason `no_interval_for_metric`. Report `lift`, `raw_lift`, and window `value`. That reason is not a keep or a revert. Beside that compare, call `errors` with `project`, `since` `7d`, and `new_since` set to the ship date.
 
 Numeric `query` aggregations and `errors` are Pro. `compare` stays free. The MCP tool for the guardrail is `errors`.
 
-If login is needed, prefer the regular `agent-analytics` skill's browser approval or detached login guidance.
-
-Before interpreting the snapshot, also read the compact project memory:
-
-```bash
-npx --yes @agent-analytics/cli@0.5.44 context get "$PROJECT_SLUG"
-```
+Before interpreting the snapshot, also read the compact project memory with `get_project_context`.
 
 If the autoresearch run reveals durable product truth that should guide future analytics, use the regular `agent-analytics` skill's project context workflow to read the existing context, merge the compact update, and write it back. Do not store raw round notes or time-bound metric values as project context.
 

@@ -10,10 +10,6 @@ const autoresearchBriefTemplate = readFileSync(
   join(root, 'skills/agent-analytics-autoresearch/references/brief-template.md'),
   'utf8',
 );
-const autoresearchSnapshotScript = readFileSync(
-  join(root, 'skills/agent-analytics-autoresearch/scripts/collect_agent_analytics_snapshot.sh'),
-  'utf8',
-);
 const autoresearchInitScript = readFileSync(
   join(root, 'skills/agent-analytics-autoresearch/scripts/init_autoresearch_run.sh'),
   'utf8',
@@ -62,21 +58,10 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /version: 4\.0\.44/);
     assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.ok(readme.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.match(autoresearchSkill, /version: 1\.0\.13/);
-    assert.ok(autoresearchSkill.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.ok(autoresearchBriefTemplate.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.ok(autoresearchSnapshotScript.includes('npx --yes @agent-analytics/cli@0.5.44'));
+    assert.match(autoresearchSkill, /version: 1\.0\.14/);
     assert.ok(growthRecipes.includes('npx --yes @agent-analytics/cli@0.5.44'));
     assert.ok(setupAuth.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    for (const content of [
-      skill,
-      readme,
-      autoresearchSkill,
-      autoresearchBriefTemplate,
-      autoresearchSnapshotScript,
-      growthRecipes,
-      setupAuth,
-    ]) {
+    for (const content of [skill, readme, growthRecipes, setupAuth]) {
       assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.25/);
       assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.39/);
       assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.40/);
@@ -85,18 +70,12 @@ describe('agent-analytics skill contract', () => {
     }
     assert.equal(/@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(skill), false);
     assert.equal(/@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(readme), false);
-    assert.equal(
-      /@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(autoresearchSkill),
-      false,
-    );
-    assert.equal(
-      /@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(autoresearchBriefTemplate),
-      false,
-    );
-    assert.equal(
-      /@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(autoresearchSnapshotScript),
-      false,
-    );
+    assert.doesNotMatch(autoresearchSkill, /@agent-analytics\/cli|npx /);
+    assert.doesNotMatch(autoresearchBriefTemplate, /@agent-analytics\/cli|npx /);
+    assert.match(autoresearchSkill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(autoresearchSkill, /analytics_insights/);
+    assert.match(autoresearchSkill, /analytics_funnel/);
+    assert.match(autoresearchBriefTemplate, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
   });
 
   it('documents the paid upgrade handoff without raw API-key fallback', () => {
@@ -434,7 +413,7 @@ describe('agent-analytics skill contract', () => {
   });
 
   it('teaches Autoresearch to use project context as self-improving product memory', () => {
-    assert.match(autoresearchSkill, /context get <project>/i);
+    assert.match(autoresearchSkill, /get_project_context/);
     assert.match(autoresearchSkill, /project_context/i);
     assert.match(autoresearchSkill, /self-improving product memory/i);
     assert.match(autoresearchSkill, /durable product truth/i);
@@ -546,7 +525,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(autoresearchSkill, /better` `lower`/);
     assert.match(autoresearchSkill, /no_interval_for_metric/);
     assert.match(autoresearchSkill, /raw_lift/);
-    assert.match(autoresearchSkill, /errors "\$PROJECT_SLUG" --since 7d --new-since <ship date>/);
+    assert.match(autoresearchSkill, /`since` `7d`, and `new_since` set to the ship date/);
     assert.match(autoresearchSkill, /The MCP tool for the guardrail is `errors`/);
     assert.match(autoresearchSkill, /Numeric `query` aggregations and `errors` are Pro/);
     assert.doesNotMatch(autoresearchSkill, /p75\(lcp\)/);

@@ -97,7 +97,7 @@ Subject erasure is not an analytics read. `aa erase` and MCP `erase_subject` del
 
 The Autoresearch skill runs a structured growth loop for landing pages, onboarding, pricing, CTAs, signup, checkout, activation, and experiment candidates.
 
-It can use Agent Analytics, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, screenshots summarized by the user, or a written data brief. It works best with Agent Analytics because the agent can pull fresh snapshots through the CLI/API, inspect funnels and events, and use experiment results in the next run.
+It can use Agent Analytics, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, screenshots summarized by the user, or a written data brief. It works best with Agent Analytics because the agent can pull fresh snapshots through the MCP tools, inspect funnels and events, and use experiment results in the next run.
 
 When using Agent Analytics data, Autoresearch should read Project Context before a snapshot and feed back only durable product truth after human correction or measured evidence. It should not store noisy round notes, weekly numbers, temporary spikes, pasted reports, PII, or unconfirmed guesses as project memory.
 

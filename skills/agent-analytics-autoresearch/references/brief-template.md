@@ -71,56 +71,20 @@ Supporting copy:
 
 ```
 
-## Analytics Commands Or Data
+## Analytics Reads Or Data
 
-List commands, API calls, SQL queries, exports, or pasted data the agent should use before generating variants.
+List the MCP tool results, SQL queries, exports, or pasted data the agent should use before generating variants.
 
-Agent Analytics CLI example:
+Agent Analytics snapshots come from the hosted MCP server at `https://mcp.agentanalytics.sh/mcp` (OAuth 2.1). Call these tools with `project` set to the project name. Record a failed call. Do not shell out and do not download a package.
 
-```bash
-# Run once if this machine or agent runtime is not logged in.
-npx --yes @agent-analytics/cli@0.5.44 login --project <name> --level read
+- `get_project_context`
+- `analytics_insights` with `period` `7d`
+- `analytics_pages` with `type` `both`
+- `analytics_funnel` with `since` `7d` and steps `page_view`, the proxy event, and the primary event
+- `query` for the proxy event and again for the primary event (`metrics` `event_count` and `unique_users`, `date_from` `7d`)
+- `list_experiments`
 
-PROJECT_SLUG=<project_slug>
-PRIMARY_EVENT=<primary_event>
-PROXY_EVENT=<proxy_event>
-RUN_DATE=$(date +%F)
-
-mkdir -p "data/$RUN_DATE"
-
-# Keep collecting the full snapshot even if one analytics command fails.
-# Failed commands write their error output and exit code into the saved file.
-run_snapshot_command() {
-  output_file="$1"
-  shift
-  set +e
-  "$@" > "$output_file" 2>&1
-  command_status=$?
-  set -e
-  perl -i -pe 's/\e\[[0-9;]*m//g' "$output_file"
-  if [ "$command_status" -ne 0 ]; then
-    printf '\ncommand_exit_code: %s\n' "$command_status" >> "$output_file"
-  fi
-}
-
-run_snapshot_command "data/$RUN_DATE/insights.txt" npx --yes @agent-analytics/cli@0.5.44 insights "$PROJECT_SLUG" --period 7d
-run_snapshot_command "data/$RUN_DATE/pages.txt" npx --yes @agent-analytics/cli@0.5.44 pages "$PROJECT_SLUG" --since 7d
-run_snapshot_command "data/$RUN_DATE/funnel.txt" npx --yes @agent-analytics/cli@0.5.44 funnel "$PROJECT_SLUG" --steps "page_view,$PROXY_EVENT,$PRIMARY_EVENT" --since 7d
-run_snapshot_command "data/$RUN_DATE/${PROXY_EVENT}-events.txt" npx --yes @agent-analytics/cli@0.5.44 events "$PROJECT_SLUG" --event "$PROXY_EVENT" --days 7 --limit 50
-run_snapshot_command "data/$RUN_DATE/${PRIMARY_EVENT}-events.txt" npx --yes @agent-analytics/cli@0.5.44 events "$PROJECT_SLUG" --event "$PRIMARY_EVENT" --days 7 --limit 50
-run_snapshot_command "data/$RUN_DATE/experiments.txt" npx --yes @agent-analytics/cli@0.5.44 experiments list "$PROJECT_SLUG"
-```
-
-Generic placeholders:
-
-```bash
-<analytics-command> summary --project <project> --period 7d
-<analytics-command> pages --project <project> --period 7d
-<analytics-command> events --project <project> --event <proxy_event> --period 7d
-<analytics-command> events --project <project> --event <primary_event> --period 7d
-<analytics-command> funnel --project <project> --steps "page_view,<proxy_event>,<primary_event>"
-<analytics-command> experiments --project <project> list
-```
+Other evidence (SQL, CSV, exports, or notes) can be pasted below.
 
 ## Live Data Snapshot
 
