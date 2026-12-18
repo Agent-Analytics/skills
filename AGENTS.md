@@ -1,12 +1,12 @@
 # Agent instructions
 
-This repository publishes the Agent Analytics skills and the Claude Code and Cursor plugin manifests. It does not contain the product app, the CLI, or the tracker.
+This repository publishes the Agent Analytics skills and the Claude Code and Cursor plugin manifests. It does not contain the product app or the tracker.
 
 - `skills/agent-analytics/` is the operating skill for setup, reads, experiments, and the paid-tier handoff.
 - `skills/agent-analytics-growth/` is the entry point for finding where a site loses signups.
 - `skills/agent-analytics-autoresearch/` is the structured growth-variant loop. The MCP server does not serve it.
 - `.claude-plugin/plugin.json` is the Claude Code plugin manifest. `.cursor-plugin/plugin.json` is the Cursor plugin manifest. `mcp.json` and `.mcp.json` both point at `https://mcp.agentanalytics.sh/mcp`.
 
-When editing the operating skill, the growth skill, or the README, keep the official CLI pin already used there (`@agent-analytics/cli@0.5.44`). The autoresearch skill collects snapshots with the Agent Analytics MCP tools and does not call the CLI or download a binary. Prefer the Agent Analytics MCP tools when a session has them. Otherwise use the CLI commands the skill already names. Do not add product behavior the skills do not describe.
+Agents connect only through the hosted MCP server at `https://mcp.agentanalytics.sh/mcp` (OAuth 2.1 with PKCE, and RFC 8628 Device Flow when a browser callback cannot finish). Do not add a shell analytics client, API keys, or REST query instructions to the skills or the README. The site tracking SDK (`tracker.js`, `data-aa-event`, `window.aa.track`, and related attributes) stays. `npx skills add agent-analytics/skills` is the skills installer, not an analytics client. Do not add product behavior the skills do not describe.
 
 After editing skills, the README, or a plugin manifest, run `node --test test/*.mjs`.

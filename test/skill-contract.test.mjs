@@ -36,59 +36,44 @@ describe('agent-analytics skill contract', () => {
     );
   });
 
-  it('uses Agent Analytics MCP tools when the session has them', () => {
-    const mcpFirst = /If the Agent Analytics MCP tools are available in this session, use them\./;
-    assert.match(skill, mcpFirst);
-    assert.match(setupAuth, mcpFirst);
-    assert.match(
-      skill,
-      /Otherwise use `npx --yes @agent-analytics\/cli@0\.5\.44 <command>`, or the API where this skill already names it\./,
-    );
-    assert.match(
-      setupAuth,
-      /Otherwise use the CLI, or the API where the skill already names it:/,
-    );
-    assert.doesNotMatch(skill, /MCP tools, or a locally installed binary unless the user explicitly asks/);
-    assert.doesNotMatch(setupAuth, /or MCP unless the user explicitly asks/);
+  it('connects only through the hosted MCP server', () => {
+    assert.match(skill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(setupAuth, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(skill, /OAuth 2\.1 with PKCE/);
+    assert.match(skill, /RFC 8628 Device Flow/);
+    assert.match(setupAuth, /OAuth 2\.1 with PKCE/);
+    assert.match(setupAuth, /RFC 8628 Device Flow/);
+    assert.match(skill, /Do not ask for an API key/);
     assert.doesNotMatch(skill, /—|–/);
     assert.doesNotMatch(setupAuth, /—|–/);
   });
 
-  it('pins the official CLI to 0.5.44 everywhere', () => {
-    assert.match(skill, /version: 4\.0\.44/);
-    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.ok(readme.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.match(autoresearchSkill, /version: 1\.0\.14/);
-    assert.ok(growthRecipes.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    assert.ok(setupAuth.includes('npx --yes @agent-analytics/cli@0.5.44'));
-    for (const content of [skill, readme, growthRecipes, setupAuth]) {
-      assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.25/);
-      assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.39/);
-      assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.40/);
-      assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.41/);
-      assert.doesNotMatch(content, /@agent-analytics\/cli@0\.5\.42/);
-    }
-    assert.equal(/@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(skill), false);
-    assert.equal(/@agent-analytics\/cli@0\.5\.(12|13|14|15|16|17|18|19)/.test(readme), false);
-    assert.doesNotMatch(autoresearchSkill, /@agent-analytics\/cli|npx /);
-    assert.doesNotMatch(autoresearchBriefTemplate, /@agent-analytics\/cli|npx /);
-    assert.match(autoresearchSkill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+  it('pins skill versions and the hosted MCP server', () => {
+    assert.match(skill, /version: 5\.0\.0/);
+    assert.match(skill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(readme, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(readme, /npx skills add agent-analytics\/skills/);
+    assert.match(autoresearchSkill, /version: 1\.0\.15/);
+    assert.match(growthRecipes, /append_project_annotation/);
+    assert.match(setupAuth, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.doesNotMatch(autoresearchSkill, /npx /);
+    assert.doesNotMatch(autoresearchBriefTemplate, /npx /);
     assert.match(autoresearchSkill, /analytics_insights/);
     assert.match(autoresearchSkill, /analytics_funnel/);
     assert.match(autoresearchBriefTemplate, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(autoresearchSkill, /OAuth 2\.1 with PKCE/);
+    assert.match(autoresearchSkill, /RFC 8628 Device Flow/);
   });
 
-  it('documents the paid upgrade handoff without raw API-key fallback', () => {
+  it('documents the paid upgrade handoff without an API key', () => {
     assert.match(skill, /Paid-tier handoff/i);
     assert.match(skill, /PRO_REQUIRED/i);
-    assert.match(skill, /upgrade-link --detached/i);
-    assert.match(skill, /upgrade-link --wait/i);
-    assert.match(skill, /dashboard page first/i);
-    assert.match(skill, /confirms the same account as the CLI/i);
-    assert.match(skill, /full retry command and private analysis context in the agent session/i);
-    assert.doesNotMatch(skill, /upgrade-link[^`\n]*--command/);
-    assert.match(readme, /confirms the same account as the CLI/i);
-    assert.match(skill, /whoami/i);
+    assert.match(skill, /payment` handoff/i);
+    assert.match(skill, /get_agent_analytics_usage_limits/);
+    assert.match(skill, /do not open checkout or pay/i);
+    assert.match(readme, /confirms the signed-in account/i);
+    assert.match(readme, /full tool call and private analysis context stay in the agent session/i);
+    assert.match(skill, /session_info/i);
     assert.equal(/login --token/i.test(skill), false);
     assert.equal(/login --token/i.test(readme), false);
   });
@@ -99,7 +84,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /do not guess/i);
     assert.match(skill, /do not overtrack/i);
     assert.match(skill, /do not install generic events/i);
-    assert.match(skill, /create <project> --domain <origin>/i);
+    assert.match(skill, /create_project` \(`name`\) or `list_projects`/i);
     assert.match(skill, /exact tracking snippet/i);
     assert.match(skill, /base tracker snippet as the start of instrumentation/i);
     assert.match(skill, /not the full instrumentation plan/i);
@@ -116,28 +101,27 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(readme, /website-analysis preview/i);
   });
 
-  it('keeps local runtimes on browser login and detached as the fallback path', () => {
-    assert.match(skill, /Claude Code, Codex, Cursor, and local CLI runtimes/i);
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 login/i);
-    assert.match(skill, /do not choose detached login just because/i);
-    assert.match(skill, /Paperclip, OpenClaw, and other issue-based runtimes/i);
-    assert.match(skill, /finish code/i);
+  it('keeps local runtimes on browser OAuth and device flow as the headless path', () => {
+    assert.match(skill, /Claude Code, Codex, Cursor, and local agent runtimes/i);
+    assert.match(skill, /OAuth 2\.1 with PKCE/);
+    assert.match(skill, /Do not choose device flow just because/i);
+    assert.match(skill, /Paperclip, OpenClaw, and other issue-based or headless runtimes/i);
+    assert.match(skill, /verification URL and the user code/i);
     assert.match(readme, /normal browser approval first/i);
-    assert.match(readme, /Use `login --detached` only for Paperclip, OpenClaw, issue-based or headless runtimes/i);
+    assert.match(readme, /RFC 8628 Device Flow only for Paperclip, OpenClaw, issue-based or headless runtimes/i);
   });
 
-  it('documents persistent OpenClaw auth storage', () => {
-    assert.match(skill, /AGENT_ANALYTICS_CONFIG_DIR/i);
-    assert.match(skill, /\.openclaw\/agent-analytics/i);
-    assert.match(skill, /auth status/i);
-    assert.match(skill, /--config-dir/i);
-    assert.match(skill, /Never commit .*config\.json/i);
+  it('uses device flow for headless runtimes and does not store auth in the repo', () => {
+    assert.match(skill, /RFC 8628 Device Flow/);
+    assert.match(setupAuth, /Never commit tokens/);
+    assert.match(setupAuth, /Do not ask for an API key/);
+    assert.match(setupAuth, /Do not ask the user to paste a token/);
   });
 
   it('uses meaningful event verification language', () => {
     assert.match(skill, /exact tracking snippet/i);
     assert.match(skill, /first useful event/i);
-    assert.match(skill, /events <project>/i);
+    assert.match(skill, /verify the first useful event with `properties`/i);
     assert.match(skill, /what the installed events now let the user's agent answer/i);
     assert.match(readme, /verify the first useful event/i);
   });
@@ -178,16 +162,15 @@ describe('agent-analytics skill contract', () => {
   });
 
   it('teaches compact project context and event-name glossary upkeep', () => {
-    assert.match(skill, /context get/i);
-    assert.match(skill, /context set/i);
+    assert.match(skill, /get_project_context/i);
+    assert.match(skill, /set_project_context/i);
     assert.match(skill, /project_context/i);
-    assert.match(skill, /properties <project>/i);
-    assert.match(skill, /properties-received <project>/i);
+    assert.match(skill, /`properties` or `properties_received`/i);
     assert.match(skill, /event_name/i);
     assert.match(skill, /Keep .*short/i);
     assert.match(skill, /self-improving memory/i);
     assert.match(skill, /At the start of any project-specific analysis/i);
-    assert.match(skill, /context set.*replaces the stored context/i);
+    assert.match(skill, /set_project_context` replaces the stored context/i);
     assert.match(skill, /Always read the existing context first/i);
     assert.match(skill, /Save durable product truth/i);
     assert.match(skill, /Skip noisy findings/i);
@@ -201,9 +184,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /Do not invent unsupported fields/i);
     assert.match(skill, /multi-project or multi-domain/i);
     assert.match(skill, /identity portfolio/i);
-    assert.match(skill, /portfolios create/i);
-    assert.match(skill, /portfolios update/i);
-    assert.match(skill, /portfolios list/i);
+    assert.match(skill, /portfolio membership/i);
     assert.match(skill, /privacy-first email lookup/i);
     assert.doesNotMatch(skill, /portfolio-context get/i);
     assert.doesNotMatch(skill, /surface_roles/i);
@@ -212,7 +193,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /decorates links but does not make separate projects share identity/i);
     assert.match(skill, /server-side portfolio scope/i);
     assert.match(readme, /cross-project identity stitching/i);
-    assert.match(readme, /data-link-domains.*portfolios create\/update/i);
+    assert.match(readme, /data-link-domains` and server-side portfolio membership/i);
     assert.doesNotMatch(readme, /surface_roles/i);
     assert.match(readme, /date annotations/i);
     assert.match(skill, /trial signup plus first item created/i);
@@ -231,8 +212,8 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /right-censored/i);
     assert.match(skill, /smallest event or property that unlocks the growth question/i);
     assert.match(skill, /Funnel analyst behavior/i);
-    assert.match(skill, /context get my-site/i);
-    assert.match(skill, /--steps-json/i);
+    assert.match(skill, /get_project_context with project my-site/i);
+    assert.match(skill, /steps \[\{"event":"page_view"\}/i);
     assert.match(skill, /largest absolute loss and largest relative loss/i);
     assert.match(skill, /data-link-domains/i);
     assert.match(skill, /do not claim strict user conversion across projects/i);
@@ -243,27 +224,25 @@ describe('agent-analytics skill contract', () => {
   it('teaches a closed-loop growth recipe over fixed product-growth commands', () => {
     assert.match(skill, /Closed-loop growth recipe/i);
     assert.match(skill, /guidance, not a rigid protocol/i);
-    assert.match(skill, /context get <project>/i);
+    assert.match(skill, /get_project_context` and treat configured activation events/i);
     assert.match(skill, /activation source of truth/i);
     assert.match(skill, /If activation is missing, ask for it or configure it; do not guess silently/i);
-    assert.match(skill, /properties <project>/i);
-    assert.match(skill, /properties-received <project>/i);
-    assert.match(skill, /events <project>/i);
+    assert.match(skill, /`properties`, `properties_received`, and recent `sessions`/i);
+    assert.match(skill, /Use `properties` for the full list/i);
     assert.match(skill, /Do not start broad growth diagnosis with `query`/i);
     assert.match(skill, /Use `query` only for narrow aggregations/i);
-    assert.match(skill, /Use `funnel` for ordered activation leakage/i);
-    assert.match(skill, /Use `paths` for session-local entry, exit, detour, and drop-off behavior/i);
-    assert.match(skill, /Use `breakdown` around the largest leak/i);
-    assert.match(skill, /Use `events` or `journey` only for representative inspection/i);
+    assert.match(skill, /Use `analytics_funnel` for ordered activation leakage/i);
+    assert.match(skill, /Use `analytics_paths` for session-local entry, exit, detour, and drop-off behavior/i);
+    assert.match(skill, /Use `analytics_breakdown` around the largest leak/i);
+    assert.match(skill, /Use `sessions` only for representative inspection/i);
     assert.match(skill, /Recommend one narrow experiment by default/i);
     assert.match(skill, /Recommend a readiness fix instead of an experiment/i);
     assert.match(skill, /Read experiments against the business goal event, not exposure count/i);
     assert.match(skill, /diagnosis, metric definition, evidence, segment\/surface, caveat, and one bounded next action/i);
-    assert.match(skill, /There is no `report` command in CLI `0\.5\.44`/i);
-    assert.match(skill, /Produce the final report yourself from fixed-command outputs/i);
+    assert.match(skill, /There is no `report` tool/i);
+    assert.match(skill, /Produce the final report yourself from tool results/i);
     assert.doesNotMatch(skill, /Start with .*`report`/i);
-    assert.doesNotMatch(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 report/i);
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44/);
+    assert.match(skill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
     assert.doesNotMatch(skill, /raw SQL|POST \/aaql\/query|\/aaql\/plan|\/aaql\/execute/i);
   });
 
@@ -299,7 +278,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /free on all plans/);
     assert.match(skill, /one read per call/);
     assert.match(skill, /`keep`, `revert`, or `extend`/);
-    assert.match(skill, /it comes from the API/);
+    assert.match(skill, /it comes from the compare response/);
     assert.match(skill, /Do not compute them yourself/);
     assert.match(skill, /`0\.15` = \+15% relative lift/);
     assert.match(skill, /absolute value of each threshold must be 5 or less/);
@@ -318,11 +297,10 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /zero_denominator/);
     assert.match(skill, /interval_includes_zero/);
     assert.match(skill, /no_evidence_of_gain/);
-    assert.match(skill, /`annotate`/);
     assert.match(skill, /append_project_annotation/);
     assert.match(skill, /denominator unique users/);
-    assert.match(skill, /`context set` replaces the whole context/);
-    assert.match(skill, /Do not use `context set` for the ship/);
+    assert.match(skill, /`set_project_context` replaces the whole context/);
+    assert.match(skill, /Do not use `set_project_context` for the ship/);
     assert.match(skill, /occurred_at/);
     assert.match(skill, /no partial day/);
     assert.match(skill, /Agent Analytics does not schedule or notify/);
@@ -338,12 +316,12 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /Example defaults, not Agent Analytics policy/);
     assert.match(skill, /the change read recipe/);
     assert.match(skill, /The shipped-change read is `compare`/);
-    assert.match(skill, /--exclude-denominator "properties\.title=<404 page title>"/);
+    assert.match(skill, /properties\.title","op":"neq","value":"<404 page title>"/);
     assert.match(skill, /before trusting a revert/);
     assert.match(skill, /404 or one-hit bot page views/);
     assert.match(skill, /denominator_filters/);
     assert.match(skill, /"op":"neq"/);
-    assert.match(skill, /`compare`, `annotate`/);
+    assert.match(skill, /append_project_annotation` adds one annotation/);
     assert.doesNotMatch(skill, /append-annotation|append_annotation|min_visitors|--min-visitors/);
     assert.doesNotMatch(skill, /--date-from|--date-to|--until/);
     assert.doesNotMatch(skill, /Use `query` with `--from` and `--to`/);
@@ -370,18 +348,17 @@ describe('agent-analytics skill contract', () => {
     assert.match(growthRecipes, /no_evidence_of_gain/);
     assert.match(growthRecipes, /20 goal converters across both windows/);
     assert.doesNotMatch(growthRecipes, /revert at `-0\.10`|10% drop alone|drop alone means revert|goal_event_count/);
-    assert.match(growthRecipes, /npx --yes @agent-analytics\/cli@0\.5\.44 annotate my-site/);
-    assert.match(growthRecipes, /npx --yes @agent-analytics\/cli@0\.5\.44 compare my-site/);
-    assert.match(growthRecipes, /--ship-date 2026-04-08 --days 7/);
-    assert.match(growthRecipes, /--keep-threshold 0\.15/);
-    assert.match(growthRecipes, /--revert-threshold -0\.10/);
-    assert.match(growthRecipes, /--min-denominator 200/);
-    assert.match(growthRecipes, /--min-goal-events 20/);
-    assert.match(growthRecipes, /--goal landing_signup_cta_clicked/);
-    assert.match(growthRecipes, /--denominator page_view/);
-    assert.match(growthRecipes, /--at 2026-04-08T00:00:00\.000Z/);
-    assert.match(growthRecipes, /--baseline-from 2026-04-01 --baseline-to 2026-04-07/);
-    assert.match(growthRecipes, /--compare-from 2026-04-09 --compare-to 2026-04-15/);
+    assert.match(growthRecipes, /append_project_annotation with project my-site/);
+    assert.match(growthRecipes, /compare with project my-site, ship_date 2026-04-08, window_days 7/);
+    assert.match(growthRecipes, /keep_threshold` `0\.15`/);
+    assert.match(growthRecipes, /revert_threshold` `-0\.10`/);
+    assert.match(growthRecipes, /min_denominator` `200`/);
+    assert.match(growthRecipes, /min_goal_events` `20`/);
+    assert.match(growthRecipes, /goal_event` `landing_signup_cta_clicked`/);
+    assert.match(growthRecipes, /denominator_event` `page_view`/);
+    assert.match(growthRecipes, /occurred_at 2026-04-08T00:00:00\.000Z/);
+    assert.match(growthRecipes, /date_from 2026-04-01 and date_to 2026-04-07/);
+    assert.match(growthRecipes, /date_from 2026-04-09 and date_to 2026-04-15/);
     assert.match(growthRecipes, /2026-04-16/);
     assert.match(growthRecipes, /ship day \+ 8/);
     assert.match(growthRecipes, /no partial day/);
@@ -392,7 +369,7 @@ describe('agent-analytics skill contract', () => {
     assert.match(growthRecipes, /append_project_annotation/);
     assert.match(growthRecipes, /denominator unique users/);
     assert.match(growthRecipes, /There is no `min_visitors` field/);
-    assert.match(growthRecipes, /--exclude-denominator "properties\.title=<404 page title>"/);
+    assert.match(growthRecipes, /properties\.title","op":"neq","value":"<404 page title>"/);
     assert.match(growthRecipes, /denominator_filters/);
     assert.match(growthRecipes, /applies only to denominator events/);
     assert.match(growthRecipes, /before trusting a revert/);
@@ -428,14 +405,14 @@ describe('agent-analytics skill contract', () => {
 
   it('teaches Pro query aggregations, free compare metrics, and the errors guardrail', () => {
     assert.match(skill, /properties_received/);
-    assert.match(skill, /properties-received my-site/);
+    assert.match(skill, /properties_received with project my-site/);
     assert.match(skill, /data-track-vitals="true"/);
     assert.match(skill, /\$web_vitals/);
     assert.match(skill, /Hosted stores `cwv_\*` on `page_view`/);
     assert.doesNotMatch(skill, /`n` of 0 means that event is wrong/);
     assert.doesNotMatch(skill, /Some sites put/);
     assert.doesNotMatch(skill, /stock tracker sends/);
-    assert.match(skill, /--metrics sum --property revenue/);
+    assert.match(skill, /metrics \["sum"\], property revenue/);
     assert.match(skill, /metrics are `sum`, `avg`, `p50`, `p75`, and `p95`/i);
     assert.match(skill, /aa\.track\('purchase', \{ revenue: 29, currency: 'USD' \}\)/);
     assert.match(skill, /`n` \(values used\)/);
@@ -444,17 +421,17 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /These aggregations are Pro/);
     assert.match(skill, /`compare` with `metric` stays free/);
     assert.match(skill, /The `errors` read is Pro/);
-    assert.match(skill, /--metric 'p75\(cwv_lcp\)' --metric-event page_view --better lower/);
+    assert.match(skill, /metric` `p75\(cwv_lcp\)`, `metric_event` `page_view`, and `better` `lower`/);
     assert.doesNotMatch(skill, /--metric-event '\$web_vitals'/);
     assert.doesNotMatch(skill, /"value":"\$web_vitals"/);
     assert.doesNotMatch(skill, /not on page_view|not a field on `page_view`/);
-    assert.match(skill, /--metric 'sum\(revenue\)' --better higher/);
-    assert.match(skill, /--metric-event/);
+    assert.match(skill, /metric` `sum\(revenue\)` and `better` `higher`/);
+    assert.match(skill, /metric_event/);
     assert.match(skill, /no_interval_for_metric/);
     assert.match(skill, /raw_lift/);
     assert.match(skill, /per_user/);
     assert.match(skill, /interval_method/);
-    assert.match(skill, /errors <project> --since 7d --new-since <ship date>/);
+    assert.match(skill, /`since` `7d` and `new_since` set to the ship date/);
     assert.match(skill, /The MCP tool is `errors`/);
     assert.match(skill, /every stored `\$error` for that fingerprint/);
     assert.match(skill, /has no stack/);
@@ -472,7 +449,7 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(skill, /needs Pro/i);
     assert.doesNotMatch(skill, /—|–/);
 
-    assert.match(growthRecipes, /--metric 'p75\(cwv_lcp\)' --metric-event page_view --better lower/);
+    assert.match(growthRecipes, /metric` `p75\(cwv_lcp\)`, `metric_event` `page_view`, and `better` `lower`/);
     assert.match(growthRecipes, /properties_received/);
     assert.match(growthRecipes, /data-track-vitals="true"/);
     assert.match(growthRecipes, /Hosted stores `cwv_\*` on `page_view`/);
@@ -481,16 +458,16 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(growthRecipes, /--metric-event '<event>'/);
     assert.doesNotMatch(growthRecipes, /--metric-event '\$web_vitals'/);
     assert.doesNotMatch(growthRecipes, /not on page_view|not a field on `page_view`/);
-    assert.match(growthRecipes, /--metric 'sum\(revenue\)' --better higher/);
-    assert.match(growthRecipes, /--metric-event/);
+    assert.match(growthRecipes, /metric` `sum\(revenue\)` and `better` `higher`/);
+    assert.match(growthRecipes, /metric_event/);
     assert.match(growthRecipes, /metric_event/);
     assert.match(growthRecipes, /no_interval_for_metric/);
     assert.match(growthRecipes, /raw_lift/);
     assert.match(growthRecipes, /nearest_rank/);
     assert.match(growthRecipes, /per_user/);
     assert.match(growthRecipes, /interval_method/);
-    assert.match(growthRecipes, /errors my-site --since 7d --new-since 2026-04-08/);
-    assert.match(growthRecipes, /errors <project> --since 7d --new-since <ship date>/);
+    assert.match(growthRecipes, /errors with project my-site, since 7d, and new_since 2026-04-08/);
+    assert.match(growthRecipes, /`since` `7d` and `new_since` set to the ship date/);
     assert.match(growthRecipes, /every stored `\$error` for that fingerprint/);
     assert.match(growthRecipes, /\$error/);
     assert.match(growthRecipes, /has no stack/);
@@ -533,25 +510,25 @@ describe('agent-analytics skill contract', () => {
     assert.match(readme, /properties_received/);
     assert.match(readme, /data-track-vitals="true"/);
     assert.match(readme, /`cwv_\*` on `page_view`/);
-    assert.match(readme, /--metric-event page_view/);
+    assert.match(readme, /metric_event` `page_view`/);
     assert.doesNotMatch(readme, /`n` of 0 means that event is wrong/);
     assert.doesNotMatch(readme, /Some sites put/);
     assert.doesNotMatch(readme, /--metrics p75 --property cwv_lcp/);
     assert.doesNotMatch(readme, /--metric-event '\$web_vitals'/);
     assert.doesNotMatch(readme, /not on page_view/);
     assert.match(readme, /no_interval_for_metric/);
-    assert.match(readme, /errors <project> --since 7d --new-since <ship date>/);
+    assert.match(readme, /`since` `7d` and `new_since` set to the ship date/);
     assert.match(readme, /`compare`, including `compare` with `metric`, stays free on all plans/);
   });
 
   it('teaches agents to request the lowest access level and name the project', () => {
     const levelRule = /Request the lowest level that fits\. Read is the default\. Request manage only when the user asked to change data or erase someone\./;
-    const loginRule = /login --project <name> --level read/;
+    const loginRule = /read grant/;
     const notFoundRule = /A 404 on another project means the session is limited to its granted project\./;
     const createRule = /Creating a project needs admin with All projects\./;
     const writeRule = /Context, annotations, experiments, feedback and replay writes need manage\./;
-    const firstLogin = /log in with `--level admin` and no `--project` \(All projects\), run create, then use read or manage for normal work/;
-    const whoamiRule = /`whoami` shows the granted project and level; `legacy` means an older all-projects session\./;
+    const firstLogin = /approve admin with All projects and no single project, call `create_project`, then use read or manage for normal work/;
+    const sessionRule = /`session_info` shows the granted project and level; `legacy` means an older all-projects session\./;
     for (const content of [skill, setupAuth, operatingModel, readme]) {
       assert.match(content, levelRule);
       assert.match(content, loginRule);
@@ -562,16 +539,11 @@ describe('agent-analytics skill contract', () => {
       assert.doesNotMatch(content, /—|–/);
     }
     for (const content of [skill, setupAuth, readme]) {
-      assert.match(content, /login --level admin/);
-      assert.match(content, whoamiRule);
+      assert.match(content, sessionRule);
       assert.match(content, /Erasure needs manage or admin/);
       assert.match(content, /403 `FORBIDDEN_SCOPE`/);
     }
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 login --level admin/);
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 create my-site/);
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 login --project my-site --level read/);
-    assert.match(skill, /Pass `--project <name> --level read` on `login --detached` as well/);
-    assert.match(skill, /login --detached --level admin` with no `--project`/);
+    assert.match(skill, /create_project with name my-site/);
     assert.match(skill, /only when the user explicitly asked to delete a specific person/);
     assert.match(skill, /That level grants the opt-in scope `erasures:write`/);
     assert.doesNotMatch(skill, /agent session missing required scope: erasures:write/);
@@ -579,13 +551,12 @@ describe('agent-analytics skill contract', () => {
     assert.match(setupAuth, /That level grants `erasures:write`/);
     assert.match(readme, /That level grants the opt-in scope `erasures:write`/);
     assert.match(readme, /only when the user explicitly asked to delete that person/);
-    assert.match(skill, /version: 4\.0\.44/);
-    assert.match(skill, /@agent-analytics\/cli@0\.5\.44/);
+    assert.match(skill, /version: 5\.0\.0/);
   });
 
   it('teaches subject erasure only for an explicit delete of one person', () => {
     assert.match(skill, /## Subject erasure/);
-    assert.match(skill, /`erase_subject` and `aa erase` delete one subject's data permanently/);
+    assert.match(skill, /`erase_subject` deletes one subject's data permanently/);
     assert.match(skill, /only when the user explicitly asked to delete a specific person/);
     assert.match(skill, /never part of the default analytics loop/);
     assert.match(skill, /Do not call it from funnel, path, retention, experiment, vitals, compare, context, or growth-diagnosis work/);
@@ -593,13 +564,12 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /exactly one subject, and an idempotency key/);
     assert.match(skill, /one of `user_id`, `session_id`, or `email`/);
     assert.match(skill, /400 `INVALID_ERASURE`/);
-    assert.match(skill, /--idempotency-key/);
-    assert.match(skill, /the CLI generates a key and prints it/);
+    assert.match(skill, /idempotency_key/);
+    assert.match(skill, /the server generates a key and returns it/);
     assert.match(skill, /reuse it for a retry of the same erase/);
     assert.match(skill, /same key with the same body returns the original job/);
-    assert.match(skill, /erase my-site --user-id <user_id> --confirm erase --idempotency-key <key>/);
-    assert.match(skill, /npx --yes @agent-analytics\/cli@0\.5\.44 erase my-site/);
-    assert.match(skill, /`--session-id` or `--email` replaces `--user-id`/);
+    assert.match(skill, /erase_subject with project my-site, user_id <user_id>, confirm erase, and idempotency_key <key>/);
+    assert.match(skill, /`session_id` or `email` replaces `user_id`/);
     assert.match(skill, /Pass exactly one/);
     assert.match(skill, /opt-in scope `erasures:write`/);
     assert.match(skill, /not in the default agent scopes/);
@@ -612,21 +582,20 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(skill, /agent session missing required scope: erasures:write/);
     assert.match(skill, /429 `RATE_LIMITED` with reason `erasure_rate_limit`/);
     assert.match(skill, /hourly cap is 20 accepts per account/);
-    assert.match(skill, /Do not switch to MCP just to erase/);
     assert.match(skill, /Report the receipt id and the counts back/);
     assert.match(skill, /receipt id is `id` \(`era_\.\.\.`\)/);
     assert.match(skill, /`status` is `pending`, `running`, `completed`, or `failed`/);
     assert.doesNotMatch(skill, /processing/);
     assert.match(skill, /`events`, `sessions`, `identity_rows`, `profiles`, `email_lookups`, `replay_sessions`, and `replay_objects`/);
     assert.match(skill, /If `status` is not `completed`, say so and do not invent counts/);
-    assert.match(skill, /erasures get <id>/);
+    assert.match(skill, /get_erasure/);
     assert.match(skill, /Do not repeat the raw subject/);
-    assert.match(skill, /Do not run `erase_subject` or `aa erase` unless the user explicitly asked to delete a specific person/);
+    assert.match(skill, /Do not run `erase_subject` unless the user explicitly asked to delete a specific person/);
     assert.doesNotMatch(skill, /Use fixed commands first:[^\n]*`erase`/);
     assert.doesNotMatch(skill, /—|–/);
 
     assert.match(readme, /Subject erasure is not an analytics read/);
-    assert.match(readme, /`aa erase` and MCP `erase_subject` delete one person's data permanently/);
+    assert.match(readme, /MCP `erase_subject` deletes one person's data permanently/);
     assert.match(readme, /only when the user explicitly asked to delete that person/);
     assert.match(readme, /`confirm` `erase`, exactly one subject \(`user_id`, `session_id`, or `email`\), and an idempotency key/);
     assert.match(readme, /opt-in scope `erasures:write`/);
@@ -651,7 +620,7 @@ describe('agent-analytics skill contract', () => {
 
     assert.match(skill, /first read is the vitals read/);
     assert.match(skill, /web_vitals/);
-    assert.match(skill, /POST \/vitals/);
+    assert.doesNotMatch(skill, /POST \/vitals/);
     assert.match(skill, /https:\/\/web\.dev\/articles\/vitals/);
     assert.match(skill, /2500 \| 4000/);
     assert.match(skill, /200 \| 500/);
@@ -664,8 +633,8 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /needs_improvement/);
     assert.match(skill, /If INP `n` is 0, decide on LCP and CLS/);
     assert.match(skill, /null when LCP `n` is 0 or CLS `n` is 0/);
-    assert.match(skill, /--by device/);
-    assert.match(skill, /--by path/);
+    assert.match(skill, /group_by` `device`/);
+    assert.match(skill, /group_by` `path`/);
     assert.match(skill, /`mobile`, `tablet`, and `desktop`/);
     assert.match(skill, /worst LCP p75/);
     assert.match(skill, /top_poor_targets/);
@@ -679,13 +648,13 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /cwv_fcp/);
     assert.match(skill, /cwv_ttfb/);
     assert.match(skill, /perf_ttfb/);
-    assert.match(skill, /vitals my-site --days 7/);
+    assert.match(skill, /web_vitals with project my-site and days 7/);
     assert.match(skill, /limit` \(default 10, max 20\)/);
     assert.doesNotMatch(skill, /--metrics p75 --property cwv_lcp/);
 
     assert.match(operatingModel, /first read is the vitals read/);
     assert.match(operatingModel, /web_vitals/);
-    assert.match(operatingModel, /POST \/vitals/);
+    assert.doesNotMatch(operatingModel, /POST \/vitals/);
     assert.match(operatingModel, /web\.dev\/articles\/vitals/);
     assert.match(operatingModel, /2500\/4000 ms/);
     assert.match(operatingModel, /200\/500 ms/);
@@ -698,11 +667,11 @@ describe('agent-analytics skill contract', () => {
     assert.match(operatingModel, /data-track-vitals="false"/);
     assert.doesNotMatch(operatingModel, /query --metrics p75 --property cwv_lcp/);
 
-    assert.match(growthRecipes, /POST \/vitals/);
+    assert.doesNotMatch(growthRecipes, /POST \/vitals/);
     assert.match(growthRecipes, /web_vitals/);
     assert.match(growthRecipes, /2500\/4000 ms/);
     assert.match(growthRecipes, /top_poor_targets/);
-    assert.match(growthRecipes, /vitals my-site --days 7 --by device/);
+    assert.match(growthRecipes, /web_vitals with project my-site, days 7, and group_by device/);
   });
 
   it('teaches one property group-by on query and read-only SQL as an escape hatch', () => {
@@ -718,18 +687,17 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /including Pro numeric metrics/);
     assert.match(skill, /row limit stays capped at 1,000/);
     assert.match(skill, /`query` stays Pro/);
-    assert.match(skill, /--group-by properties\.path/);
-    assert.match(skill, /--group-by date,properties\.path/);
+    assert.match(skill, /group_by \["properties\.path"\]/);
+    assert.match(skill, /group_by \["date", "properties\.path"\]/);
     assert.match(skill, /\["date", "properties\.path"\]/);
     assert.match(skill, /MCP `analytics_breakdown`/);
     assert.match(skill, /Use `query` when you also need other metrics, filters, a date bucket, or another built-in group/);
 
     assert.match(skill, /## Read-only SQL/);
     assert.match(skill, /Prefer `query` and `analytics_breakdown`/);
-    assert.match(skill, /Use MCP `run_sql` or CLI `aa sql` only when those cannot express the question/);
+    assert.match(skill, /Use MCP `run_sql` only when those cannot express the question/);
     assert.match(skill, /MCP `run_sql`/);
-    assert.match(skill, /CLI `aa sql`/);
-    assert.match(skill, /API `POST \/sql`/);
+    assert.doesNotMatch(skill, /POST \/sql/);
     assert.match(skill, /It is Pro/);
     assert.match(skill, /403 `PRO_REQUIRED` and that blocked call is not metered/);
     assert.match(skill, /not registered on the demo MCP/);
@@ -740,10 +708,10 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /400 `INVALID_WINDOW`/);
     assert.match(skill, /response `window` has `date_from` and `date_to`/);
     assert.match(skill, /rows outside it are not returned/);
-    assert.match(skill, /sql my-site --days 7 --sql '/);
-    assert.match(skill, /sql my-site --from 2026-04-01 --to 2026-04-07 -f query\.sql/);
-    assert.match(skill, /CLI `--days` sets `days`/);
-    assert.match(skill, /CLI `--from` and `--to` set `date_from` and `date_to`/);
+    assert.match(skill, /run_sql with project my-site, days 7, and sql '/);
+    assert.match(skill, /run_sql with project my-site, date_from 2026-04-01, and date_to 2026-04-07/);
+    assert.match(skill, /`days` sets the lookback/);
+    assert.match(skill, /`date_from` and `date_to` set the inclusive window/);
     assert.match(skill, /one `SELECT`/);
     assert.match(skill, /starts with `WITH` is rejected/);
     assert.match(skill, /Each of `events` and `sessions` may be referenced at most once per statement/);
@@ -763,8 +731,8 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /`events` has no `project_id` column/);
     assert.match(skill, /at most 1,000 rows/);
     assert.match(skill, /`truncated` is true when more rows matched/);
-    assert.match(skill, /Do not start with `run_sql` or `aa sql`/);
-    assert.match(skill, /Use MCP `run_sql` or CLI `aa sql` only when `query` and `breakdown` cannot express the question/);
+    assert.match(skill, /Do not start with `run_sql`/);
+    assert.match(skill, /Use `run_sql` only when `query` and `analytics_breakdown` cannot express the question/);
     assert.match(skill, /Prefer `query` and `analytics_breakdown`\. Pass `days` or a date range/);
     assert.doesNotMatch(skill, /raw SQL/i);
     assert.doesNotMatch(skill, /—|–/);
@@ -772,7 +740,7 @@ describe('agent-analytics skill contract', () => {
 
     assert.match(readme, /group one `query` by a single `properties\.<key>`/);
     assert.match(readme, /Prefer `query` and `analytics_breakdown`/);
-    assert.match(readme, /MCP `run_sql` or CLI `aa sql`/);
+    assert.match(readme, /Use MCP `run_sql` only when those cannot express the question/);
     assert.match(readme, /analytics_breakdown/);
     assert.match(readme, /`days` default 7, max 90/);
     assert.match(readme, /Each of `events` and `sessions` may be referenced at most once/);
@@ -809,15 +777,37 @@ describe('agent-analytics skill contract', () => {
     assert.match(growthRecipes, stillUnder);
     assert.match(growthRecipes, lowered);
     assert.match(growthRecipes, notEarly);
-    assert.match(growthRecipes, /`--min-denominator` and `--min-goal-events`/);
+    assert.match(growthRecipes, /`rule\.min_denominator` and `rule\.min_goal_events`/);
     assert.doesNotMatch(growthRecipes, /`window_days` `14` or `28`/);
     assert.doesNotMatch(growthRecipes, /14` or `28`/);
   });
 
-  it('treats stats and analytics_overview as top events, not the full list', () => {
-    assert.match(skill, /`stats` \(MCP `analytics_overview`\) returns the top events, not the full event list/);
-    assert.match(skill, /Use `properties` and `events` for the full list/);
+  it('treats analytics_overview as top events, not the full list', () => {
+    assert.match(skill, /`analytics_overview` returns the top events, not the full event list/);
+    assert.match(skill, /Use `properties` for the full list/);
     assert.doesNotMatch(skill, /every event/);
     assert.doesNotMatch(skill, /lists every event/);
+  });
+
+  it('does not document a shell client or a REST key connection', () => {
+    const banned = [
+      ['@agent-analytics', '/cli'].join(''),
+      ['login --', 'detached'].join(''),
+      ['aak', '_'].join(''),
+      ['aapk', '_'].join(''),
+      ['POST /', 'vitals'].join(''),
+      ['POST /', 'query'].join(''),
+      ['POST /', 'sql'].join(''),
+      ['docs.agentanalytics.sh', '/api'].join(''),
+      ['reference', '/cli'].join(''),
+      ['X-API-', 'Key'].join(''),
+      ['npx --', 'yes'].join(''),
+    ];
+    const growthSkill = readFileSync(join(root, 'skills/agent-analytics-growth/SKILL.md'), 'utf8');
+    for (const content of [skill, readme, growthRecipes, setupAuth, operatingModel, autoresearchSkill, growthSkill]) {
+      for (const needle of banned) {
+        assert.equal(content.includes(needle), false, needle);
+      }
+    }
   });
 });

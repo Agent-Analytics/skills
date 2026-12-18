@@ -1,12 +1,12 @@
 ---
 name: agent-analytics-autoresearch
 description: "Run an autoresearch-style growth loop for landing pages, onboarding, pricing, and experiment candidates. Collect or read analytics snapshots, preserve product truth, generate/critique/synthesize variants, blind-rank with Borda scoring, and output two review-ready A/B test variants. Works with any analytics data; best with the Agent Analytics MCP tools."
-version: 1.0.14
+version: 1.0.15
 author: dannyshmueli
 license: MIT
 repository: https://github.com/Agent-Analytics/skills
 homepage: https://agentanalytics.sh
-compatibility: Requires a coding agent that can read and write local files. Live Agent Analytics data comes from the hosted MCP server at https://mcp.agentanalytics.sh/mcp (OAuth 2.1). The loop can also run from pasted reports, SQL output, CSV exports, or existing analytics files.
+compatibility: Requires a coding agent that can read and write local files. Live Agent Analytics data comes from the hosted MCP server at https://mcp.agentanalytics.sh/mcp. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, use RFC 8628 Device Flow. The loop can also run from pasted reports, SQL output, CSV exports, or existing analytics files.
 tags:
   - analytics
   - autoresearch
@@ -115,7 +115,7 @@ The outer loop prevents the LLM panel from becoming the final judge. LLMs genera
 
 ## Agent Analytics Snapshot
 
-Collect live Agent Analytics data with the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 on that server. If those tools are not connected yet, connect that server and finish sign-in, then call the tools below. Do not shell out, and do not download a package.
+Collect live Agent Analytics data with the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, use RFC 8628 Device Flow. If those tools are not connected yet, connect that server and finish sign-in, then call the tools below. Do not shell out, and do not download a package.
 
 Pass `project` as the project name. Record each result, including a failed call. Never invent numbers. Treat a missing result as missing, not zero.
 

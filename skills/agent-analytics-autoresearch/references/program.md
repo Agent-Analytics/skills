@@ -22,12 +22,12 @@ round	candidate_a	candidate_b	candidate_ab	winner	borda_a	borda_b	borda_ab	statu
 
 Before generating copy, collect or read the data described in `brief.md`.
 
-The data source can be Agent Analytics, another analytics CLI, an API, SQL, CSV, exported reports, product logs, or manually supplied data.
+The data source can be Agent Analytics through `https://mcp.agentanalytics.sh/mcp`, or SQL, CSV, exported reports, product logs, or manually supplied data.
 
 Rules:
 
 - Never invent numbers.
-- If a command fails, record the failure.
+- If a read fails, record the failure.
 - Treat missing data as missing data, not zero data.
 - Separate primary outcome data from proxy and guardrail data.
 - If data is sparse, say so and treat it as weak signal.

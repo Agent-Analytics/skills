@@ -14,17 +14,17 @@ describe('agent-analytics-growth skill contract', () => {
     assert.match(skill, /description: "Find where a site loses signups/);
   });
 
-  it('starts on the no-account demo with MCP first and CLI fallback', () => {
+  it('starts on the no-account demo through hosted MCP', () => {
     assert.match(skill, /agentanalytics-demo/);
     assert.match(skill, /analytics_funnel/);
     assert.match(skill, /get_experiment/);
-    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44 --demo funnel agentanalytics-demo'));
-    assert.ok(skill.includes('npx --yes @agent-analytics/cli@0.5.44 --demo experiments get exp_demo_signup_cta'));
+    assert.match(skill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
+    assert.match(skill, /exp_demo_signup_cta/);
   });
 
   it('never presents Pro reads as free', () => {
-    assert.match(skill, /Pro: `query`, funnels, experiments, `errors`, and `vitals`/);
-    assert.match(skill, /Free on all plans: `analytics_overview` \(CLI `stats`\), `compare`/);
+    assert.match(skill, /Pro: `query`, funnels, experiments, `errors`, and `web_vitals`/);
+    assert.match(skill, /Free on all plans: `analytics_overview`, `compare`/);
     assert.match(skill, /`analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`/);
     assert.match(skill, /Never claim Pro reads are free/);
     assert.match(skill, /Do not change pricing, checkout, or plan settings/);
@@ -43,16 +43,15 @@ describe('agent-analytics-growth skill contract', () => {
     assert.doesNotMatch(skill, /\+53\.1%|29\.2%|135 visitors/);
   });
 
-  it('gives MCP paths for compare and the paid-tier handoff, with the CLI as fallback', () => {
+  it('gives MCP paths for compare and the paid-tier handoff', () => {
     const step3 = skill.split('## Step 3')[1];
-    assert.match(step3, /With the MCP tools: `compare` with `project`, `goal_event` \(the CTA event[^)]*\), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`/);
-    assert.ok(step3.indexOf('With the MCP tools') < step3.indexOf('npx --yes'));
-    assert.match(skill, /call `account_usage` for the same human payment link/);
+    assert.match(step3, /Call `compare` with `project`, `goal_event` \(the CTA event[^)]*\), `denominator_event` `page_view`, `ship_date` `YYYY-MM-DD`, and `window_days` `7`/);
+    assert.match(skill, /call `get_agent_analytics_usage_limits` after the user upgrades/);
     const core = readFileSync(join(root, 'skills/agent-analytics/SKILL.md'), 'utf8');
     const setup = readFileSync(join(root, 'skills/agent-analytics/references/setup-auth.md'), 'utf8');
     assert.doesNotMatch(core, /compatibility: Requires npx/);
-    assert.match(core, /If an MCP tool returns `PRO_REQUIRED`.*call `account_usage`/);
-    assert.match(setup, /With the MCP tools: if a tool returns `PRO_REQUIRED`.*call `account_usage`/);
+    assert.match(core, /If an MCP tool returns `PRO_REQUIRED`.*call `get_agent_analytics_usage_limits`/);
+    assert.match(setup, /If a tool returns `PRO_REQUIRED`.*call `get_agent_analytics_usage_limits`/);
   });
 
   it('discovers real events before choosing a goal and flags goals that stopped firing', () => {
@@ -93,7 +92,7 @@ describe('agent-analytics-growth skill contract', () => {
   });
 
   it('bumps the growth skill version', () => {
-    assert.match(skill, /^version: 0\.2\.2$/m);
+    assert.match(skill, /^version: 0\.3\.0$/m);
   });
 
   it('starts the own-site read with free-once growth_audit and a hostname', () => {
@@ -136,7 +135,6 @@ describe('agent-analytics-growth skill contract', () => {
     const step1 = skill.split('## Step 1')[1].split('## Step 2')[0];
     assert.match(step1, /`analytics_funnel` once, with `project` `agentanalytics-demo`/);
     assert.match(step1, /`breakdown` `path`\. One call\./);
-    assert.match(step1, /--breakdown path/);
     assert.match(step1, /23 of 54/);
     assert.match(step1, /32 of 52 on `\/`/);
     assert.match(step1, /Read `breakdowns`/);
@@ -155,20 +153,20 @@ describe('agent-analytics-growth skill contract', () => {
     assert.match(step3, /If ship day \+ 15 has not passed, do not send `window_days` `14`/);
     assert.match(step3, /If that 14-day compare still has denominator unique users under 200/);
     assert.match(step3, /say that you lowered them/);
-    assert.match(step3, /`--min-denominator` and `--min-goal-events`/);
+    assert.match(step3, /`rule\.min_denominator` and `rule\.min_goal_events`/);
     assert.match(step3, /Do not use `window_days` `28` unless ship day \+ 29 has already passed/);
     assert.doesNotMatch(step3, /`window_days` `14` or `28`/);
   });
 
-  it('calls overview events the top events and sends the full list to properties and events', () => {
+  it('calls overview events the top events and sends the full list to properties', () => {
     const discovery = skill.split('### Event discovery')[1].split('## Step 2b')[0];
     const step2b = skill.split('## Step 2b')[1].split('## Step 3')[0];
     for (const section of [discovery, step2b]) {
       assert.match(section, /the `events` list is the top events/i);
       assert.match(section, /not the full event list/);
-      assert.match(section, /properties and events discovery tools/);
+      assert.match(section, /for the full list, use `properties`/i);
     }
-    assert.match(discovery, /MCP `properties` \(Pro\), CLI `properties`, and CLI `events`/);
+    assert.match(discovery, /`properties` \(Pro\)/);
     assert.doesNotMatch(skill, /every top event/);
     assert.doesNotMatch(skill, /lists every event/);
     assert.doesNotMatch(skill, /every event/);
