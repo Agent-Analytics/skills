@@ -20,6 +20,20 @@ describe('agent-analytics-growth skill contract', () => {
     assert.match(skill, /get_experiment/);
     assert.match(skill, /https:\/\/mcp\.agentanalytics\.sh\/mcp/);
     assert.match(skill, /exp_demo_signup_cta/);
+    assert.match(skill, /Try with demo data/);
+    assert.match(skill, /No account or credentials are needed/);
+    assert.match(skill, /All 39 registered MCP tools are callable safely/);
+    assert.match(skill, /create_project/);
+    assert.match(skill, /set_project_context/);
+    assert.match(skill, /append_project_annotation/);
+    assert.match(skill, /create_experiment/);
+    assert.match(skill, /update_experiment/);
+    assert.match(skill, /delete_experiment/);
+    assert.match(skill, /erase_subject/);
+    assert.match(skill, /growth_audit/);
+    assert.match(skill, /demo: true/);
+    assert.match(skill, /persisted: false/);
+    assert.doesNotMatch(skill, /synthetic, read-only, and no sign-in/);
   });
 
   it('never presents Pro reads as free', () => {
