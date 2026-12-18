@@ -75,7 +75,7 @@ Supporting copy:
 
 List the MCP tool results, SQL queries, exports, or pasted data the agent should use before generating variants.
 
-Agent Analytics snapshots come from the hosted MCP server at `https://mcp.agentanalytics.sh/mcp` (OAuth 2.1). Call these tools with `project` set to the project name. Record a failed call. Do not shell out and do not download a package.
+Agent Analytics snapshots come from the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, use RFC 8628 Device Flow. Call these tools with `project` set to the project name. Record a failed call. Do not shell out and do not download a package.
 
 - `get_project_context`
 - `analytics_insights` with `period` `7d`
