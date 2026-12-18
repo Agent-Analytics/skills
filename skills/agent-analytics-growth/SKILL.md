@@ -27,7 +27,7 @@ This skill is the entry point. It uses the `agent-analytics` skill (served by th
 
 ## Step 1: Demo audit, no account (under 60 seconds)
 
-Run this first unless the user already has an Agent Analytics project and asks to skip the demo. The demo project is `agentanalytics-demo`: synthetic, read-only, and no sign-in. Call the hosted MCP tools. The demo does not need an account.
+Run this first unless the user already has an Agent Analytics project and asks to skip the demo. On the OAuth sign-in screen, choose **Try with demo data**. No account or credentials are needed. The session is seeded with `agentanalytics-demo`. All 39 registered MCP tools are callable safely. Write and mutation calls (`create_project`, `set_project_context`, `append_project_annotation`, `create_experiment`, `update_experiment`, `delete_experiment`, `erase_subject`, `growth_audit`) return stateless synthetic responses (`demo: true`, `persisted: false`) and do not mutate shared demo data. Demo is unmetered (`demo: true`, `metered: false`).
 
 1. `analytics_funnel` once, with `project` `agentanalytics-demo`, `steps` `[{"event":"page_view"},{"event":"signup_started"},{"event":"signup"}]`, and `breakdown` `path`. One call. Read `breakdowns` in that response for the per-entry-page leak. Do not make a second funnel call, and do not wait for a plain funnel to list entry pages.
 2. `get_experiment` with `id` `exp_demo_signup_cta`
@@ -97,7 +97,7 @@ Plan limits on the user's own site, so the agent does not promise more than the 
 
 - Free once per account: `growth_audit`. One successful call (status ok) uses it. A second successful audit needs Pro.
 - Free on all plans: `analytics_overview`, `compare` (the shipped-change read, including `compare` with `metric`), `all_sites_overview`, `get_project_context`, `list_projects`, `session_info`, and `get_agent_analytics_usage_limits`.
-- Pro: `query`, funnels, experiments, `errors`, and `web_vitals`, plus `analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`, `analytics_retention`, `sessions`, `properties`, and `run_sql`. The demo opens these only because it is the demo.
+- Pro: `query`, funnels, experiments, `errors`, and `web_vitals`, plus `analytics_breakdown`, `analytics_pages`, `analytics_paths`, `analytics_insights`, `analytics_retention`, `sessions`, `properties`, and `run_sql`. On Demo from **Try with demo data**, these tools are callable and unmetered.
 
 If a read returns `PRO_REQUIRED` or a free-tier cap, explain what was blocked. Use the `payment` handoff in the error, then call `get_agent_analytics_usage_limits` after the user upgrades and retry. Do not change pricing, checkout, or plan settings.
 

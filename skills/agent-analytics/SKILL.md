@@ -27,7 +27,7 @@ provides:
 
 Product analytics with your AI agent. Use this skill when a user wants an agent to install Agent Analytics, query product behavior, diagnose activation or retention, inspect paths and funnels, run experiment reads, read Web Vitals or page speed, read numeric property metrics, group a query by one event property, use read-only SQL only when query and breakdown cannot express the question, read one shipped change on ship day + 8, check new errors since that ship, or decide what growth action to take next.
 
-Agents connect only through the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, use RFC 8628 Device Flow. Start from the user's codebase, project goals, and product workflows whenever repo access exists. Framework recipes belong in `references/growth-recipes.md`, not as separate skills.
+Agents connect only through the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, use OAuth 2.0 Device Flow (RFC 8628). On the OAuth sign-in screen, **Try with demo data** needs no account or credentials. Start from the user's codebase, project goals, and product workflows whenever repo access exists. Framework recipes belong in `references/growth-recipes.md`, not as separate skills.
 
 The site tracker is separate. `tracker.js`, `data-aa-event`, `data-aa-impression`, `data-track-vitals="true"`, `data-link-domains`, `window.aa.track(...)`, and server-side tracking are how a page sends events. They are not how the agent connects.
 
@@ -43,12 +43,13 @@ The site tracker is separate. `tracker.js`, `data-aa-event`, `data-aa-impression
 - Request the lowest level that fits. Read is the default. Request manage only when the user asked to change data or erase someone. Name the project on the read grant. A 404 on another project means the session is limited to its granted project.
 - When the account has no project yet, or the user asks to create one, approve admin with All projects and no single project, call `create_project`, then use read or manage for normal work. Creating a project needs admin with All projects. Context, annotations, experiments, feedback and replay writes need manage.
 - `session_info` shows the granted project and level; `legacy` means an older all-projects session. `project` is null when the grant covers all projects.
+- On Demo from **Try with demo data**, all 39 registered MCP tools are callable. Write and mutation calls return stateless synthetic responses (`demo: true`, `persisted: false`) and do not mutate shared demo data. Demo is unmetered (`demo: true`, `metered: false`).
 - If an MCP tool returns `PRO_REQUIRED` or a free-tier read cap, explain the blocked answer, then use the `payment` handoff in the error's structured content. Send the human that link; do not open checkout or pay. After the user confirms upgrade, call `get_agent_analytics_usage_limits` to verify the plan, then retry the blocked tool call.
 - Validate project names before `create_project`: `^[a-zA-Z0-9._-]{1,64}$`.
 
 ## Auth and setup
 
-Connect to `https://mcp.agentanalytics.sh/mcp`. For Claude Code, Codex, Cursor, and local agent runtimes, start with normal browser approval (OAuth 2.1 with PKCE). When the project already exists, name it on a read grant. Request the lowest level that fits. Read is the default. Request manage only when the user asked to change data or erase someone. When the account has no project yet, or the user asks to create one, approve admin with All projects and no single project, call `create_project`, then use read or manage for normal work.
+Connect to `https://mcp.agentanalytics.sh/mcp`. For Claude Code, Codex, Cursor, and local agent runtimes, start with normal browser approval (OAuth 2.1 with PKCE). To try the tools with no account, choose **Try with demo data** on the OAuth sign-in screen. That session uses the seeded `agentanalytics-demo` project.
 
 ```text
 session_info
@@ -59,11 +60,9 @@ properties with project my-site and days 7
 
 `create_project` returns the project and the tracking snippet. Install that snippet. Ignore any API example in the payload. The tracker sends events. The agent does not.
 
-Creating a project needs admin with All projects. Context, annotations, experiments, feedback and replay writes need manage. A 404 on another project means the session is limited to its granted project. `session_info` shows the granted project and level; `legacy` means an older all-projects session.
-
 Do not choose device flow just because the work is happening inside an agent. For Paperclip, OpenClaw, and other issue-based or headless runtimes, or when the browser callback cannot resume you, use RFC 8628 Device Flow. Send the verification URL and the user code the server returns, and wait until the user approves in the browser. Do not ask for an API key.
 
-See `references/setup-auth.md` for access level, device flow, and the paid-tier handoff.
+See `references/setup-auth.md` for Demo, access level, device flow, and the paid-tier handoff.
 
 ## Classification before action
 
@@ -151,7 +150,7 @@ erase_subject with project my-site, user_id <user_id>, confirm erase, and idempo
 
 `session_id` or `email` replaces `user_id`. Pass exactly one.
 
-Erasure needs manage or admin. That level grants the opt-in scope `erasures:write`. It is not in the default agent scopes. `analytics:read` and `projects:write` are not enough. `erase_subject` is registered only when the session includes `erasures:write`, and it is not in the demo MCP. A read session gets 403 `FORBIDDEN_SCOPE`. The hourly cap is 20 accepts per account. Past that cap the call returns 429 `RATE_LIMITED` with reason `erasure_rate_limit`.
+Erasure needs manage or admin. That level grants the opt-in scope `erasures:write`. It is not in the default agent scopes. `analytics:read` and `projects:write` are not enough. `erase_subject` is registered only when the session includes `erasures:write`. On Demo, `erase_subject` is registered and callable, and it returns a stateless synthetic response with `demo: true` and `persisted: false` without mutating shared demo data. A read session gets 403 `FORBIDDEN_SCOPE`. The hourly cap is 20 accepts per account. Past that cap the call returns 429 `RATE_LIMITED` with reason `erasure_rate_limit`.
 
 Report the receipt id and the counts back. The receipt id is `id` (`era_...`). `status` is `pending`, `running`, `completed`, or `failed`. Report `counts`: `events`, `sessions`, `identity_rows`, `profiles`, `email_lookups`, `replay_sessions`, and `replay_objects`. If `status` is not `completed`, say so and do not invent counts. Read the finished receipt with `get_erasure` and that `id`. Do not repeat the raw subject (`user_id`, `session_id`, or `email`) in the report.
 
@@ -215,7 +214,7 @@ MCP `query` takes `metrics`, `property`, `filters`, and `group_by`. `group_by` i
 
 ## Read-only SQL
 
-Prefer `query` and `analytics_breakdown`. Use MCP `run_sql` only when those cannot express the question, such as a join. It is Pro. A free account gets 403 `PRO_REQUIRED` and that blocked call is not metered. `run_sql` is not registered on the demo MCP.
+Prefer `query` and `analytics_breakdown`. Use MCP `run_sql` only when those cannot express the question, such as a join. It is Pro. A free account gets 403 `PRO_REQUIRED` and that blocked call is not metered. `run_sql` is registered and callable on Demo.
 
 SQL covers a time window, so pass `days` or a date range. `days` defaults to 7 and maxes at 90. `date_from` and `date_to` are `YYYY-MM-DD`, and the span is at most 90 days. A bad window is 400 `INVALID_WINDOW`. The response `window` has `date_from` and `date_to`. The server applies the window, so rows outside it are not returned.
 
@@ -272,7 +271,7 @@ Next: split setup-copy users by selected runtime and first_event_received.
 
 Load references only when they are needed:
 
-- `references/setup-auth.md`: OAuth sign-in, device flow, access level, and the paid-tier handoff.
+- `references/setup-auth.md`: OAuth sign-in, Try with demo data, device flow, access level, and the paid-tier handoff.
 - `references/product-analytics-operating-model.md`: projects/surfaces/portfolios, consent-based instrumentation, context upkeep, and verification.
 - `references/growth-recipes.md`: AARRR, Bullseye, AIDA, STP, JTBD, 4Ps, funnel/retention/experiment recipes, the change read recipe (including `metric`, hosted `metric_event` `page_view` for `cwv_lcp`, `better` `lower`, `no_interval_for_metric`, and the `errors` guardrail), and copyable prompts. Web Vitals thresholds and `cwv_pass` are in the Web Vitals section above.
 

@@ -2,10 +2,11 @@
 
 **Ask your agent where your site loses signups and what to fix next.** It saves the hour spent in dashboards, and a fix that lifts signups makes money.
 
-**Agents connect only through hosted MCP:** `https://mcp.agentanalytics.sh/mcp`. Sign-in is OAuth 2.1 with PKCE. When a browser callback cannot finish, the server uses RFC 8628 Device Flow. One connection gives your agent the tools and the skill: `claude mcp add agent-analytics --transport http https://mcp.agentanalytics.sh/mcp`. To install the skill files without that MCP skills listing, use `npx skills add agent-analytics/skills`. That installer does not connect the agent. The agent still connects at `https://mcp.agentanalytics.sh/mcp`.
+**Agents connect only through hosted MCP:** `https://mcp.agentanalytics.sh/mcp`. Browser sign-in is OAuth 2.1 with PKCE. Headless and mobile agents use OAuth 2.0 Device Flow (RFC 8628) when a browser callback cannot finish. On the OAuth sign-in screen, **Try with demo data** needs no account or API key. It seeds `agentanalytics-demo`, makes all 39 registered MCP tools callable, and leaves Demo unmetered (`{ demo: true, metered: false }`). Write calls return synthetic responses (`demo: true`, `persisted: false`) and do not change shared demo data.
+
+Connect with `claude mcp add agent-analytics --transport http https://mcp.agentanalytics.sh/mcp`. To install skill files only, use `npx skills add agent-analytics/skills`. That installer does not connect the agent.
 
 **Claude Code plugin** (MCP connection plus all three skills): `/plugin marketplace add Agent-Analytics/skills`, then `/plugin install agent-analytics --marketplace Agent-Analytics/skills`. Cursor reads the same repo through `.cursor-plugin/plugin.json`.
-
 
 **Real output, no account, about 3 seconds** (demo project `agentanalytics-demo`, Nov 27, 2026). MCP `analytics_funnel` with steps `page_view`, `signup_started`, `signup`:
 
@@ -18,9 +19,9 @@
 
 Then ask: "Run a growth audit." The `agent-analytics-growth` skill names the leak (the landing step, not the form), the evidence, and one next fix to test, then moves to your own site.
 
-The MCP server at `mcp.agentanalytics.sh` serves the `agent-analytics` and `agent-analytics-growth` skills through the MCP skills extension (`io.modelcontextprotocol/skills`). Claude Code 2.1.332 and later lists MCP skills in the `/` menu. `agent-analytics-autoresearch` is not served by the MCP server; install it with `npx skills add` if you want it.
+The MCP server serves `agent-analytics` and `agent-analytics-growth` through the MCP skills extension (`io.modelcontextprotocol/skills`). Claude Code 2.1.332 and later lists MCP skills in the `/` menu. `agent-analytics-autoresearch` is not served by the MCP server; install it with `npx skills add` if you want it.
 
-This package installs three Agent Analytics skills for coding-agent workflows: `agent-analytics-growth`, the outcome-first entry point; one compact operating skill for setup, instrumentation, analytics reads, and experiment operations; and one structured autoresearch skill for review-ready growth variants.
+This package installs three skills: `agent-analytics-growth` (where signups drop), `agent-analytics` (setup, reads, experiments), and `agent-analytics-autoresearch` (review-ready growth variants).
 
 ```bash
 npx skills add agent-analytics/skills
@@ -40,17 +41,17 @@ npx skills add agent-analytics/skills --skill agent-analytics
 npx skills add agent-analytics/skills --skill agent-analytics-autoresearch
 ```
 
-This repo intentionally contains only public skill definitions. Live reads and project setup go through `https://mcp.agentanalytics.sh/mcp`. The site tracker is how a page sends events. It is not the agent connection.
+This repo contains public skill definitions. Live reads and project setup go through `https://mcp.agentanalytics.sh/mcp`. The site tracker sends page events. It is not the agent connection.
 
 ## Skills
 
 ### `agent-analytics-growth`
 
-Find where a site loses signups and the next fix to test. It starts with a no-account audit of the demo project `agentanalytics-demo` (MCP `analytics_funnel` and `get_experiment`), then hands off to sign-in and tracking. On the user's own site it gives a first insight from free reads only (`analytics_overview` over 30 and 7 days: the visitor to CTA to signup chain, its biggest drop, and goal events that stopped firing) before naming what Pro adds. `compare` is the free read for a shipped change. `query`, funnels, breakdowns, experiments, `errors`, and `web_vitals` are Pro.
+Find where a site loses signups and the next fix to test. It starts with **Try with demo data** on the OAuth sign-in screen: no account, seeded `agentanalytics-demo`, then MCP `analytics_funnel` and `get_experiment`. After that it hands off to sign-in and tracking. On the user's own site it gives a first insight from free reads (`analytics_overview` over 30 and 7 days: the visitor to CTA to signup chain, its biggest drop, and goal events that stopped firing) before naming what Pro adds. `compare` is the free read for a shipped change. `query`, funnels, breakdowns, experiments, `errors`, and `web_vitals` are Pro.
 
 ### `agent-analytics`
 
-Product analytics with your AI agent: the operating skill for using the hosted MCP server at `https://mcp.agentanalytics.sh/mcp` to set up measurement, read product signals, diagnose activation and retention, run experiments, and keep compact product context close to the data.
+Operating skill for the hosted MCP server at `https://mcp.agentanalytics.sh/mcp`: setup, reads, activation and retention, experiments, and compact product context.
 
 Use it when you want an agent to:
 
@@ -75,11 +76,11 @@ Copyable setup task:
 Set up Agent Analytics for this project. Connect to https://mcp.agentanalytics.sh/mcp. If browser approval is needed, open it and wait for me. I will sign in with Google or GitHub and approve it. If the browser callback cannot resume you, use device flow: send me the verification URL and the user code, and wait until I approve. After that, create or identify the matching Agent Analytics project, install the project-owned tracker, add only meaningful custom events tied to this repo's product workflows, explain what each event enables, and verify the first useful event.
 ```
 
-Use normal browser approval first in Claude Code, Codex, Cursor, and local agent runtimes. Sign-in is OAuth 2.1 with PKCE on `https://mcp.agentanalytics.sh/mcp`.
+Use normal browser approval first in Claude Code, Codex, Cursor, and local agent runtimes. Sign-in is OAuth 2.1 with PKCE on `https://mcp.agentanalytics.sh/mcp`. To try the tools first, choose **Try with demo data** on that sign-in screen.
 
 When the project already exists, name it on a read grant. Request the lowest level that fits. Read is the default. Request manage only when the user asked to change data or erase someone. When the account has no project yet, or the user asks to create one, approve admin with All projects and no single project, call `create_project`, then use read or manage for normal work. Creating a project needs admin with All projects. Context, annotations, experiments, feedback and replay writes need manage. A 404 on another project means the session is limited to its granted project. `session_info` shows the granted project and level; `legacy` means an older all-projects session.
 
-Use RFC 8628 Device Flow only for Paperclip, OpenClaw, issue-based or headless runtimes, or when the local browser callback cannot finish. Approve the same level on that grant. For a new project, approve admin with All projects and no single project.
+Use RFC 8628 Device Flow only for Paperclip, OpenClaw, issue-based or headless runtimes, or when the local browser callback cannot finish. That grant is OAuth 2.0 Device Flow. Approve the same level on that grant. For a new project, approve admin with All projects and no single project.
 
 For paid-tier blocks, call the intended tool first. If the tool returns `PRO_REQUIRED` or a free-tier read cap, send the `payment` link from the error. The link confirms the signed-in account, explains that the requested task needs Pro, and then opens payment. The full tool call and private analysis context stay in the agent session. After the user confirms upgrade, call `get_agent_analytics_usage_limits` to verify the plan, then retry. `query` numeric aggregations and `errors` are Pro. `compare`, including `compare` with `metric`, stays free on all plans.
 
@@ -89,7 +90,7 @@ Subject erasure is not an analytics read. MCP `erase_subject` deletes one person
 
 The Autoresearch skill runs a structured growth loop for landing pages, onboarding, pricing, CTAs, signup, checkout, activation, and experiment candidates.
 
-It can use Agent Analytics, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, screenshots summarized by the user, or a written data brief. It works best with Agent Analytics because the agent can pull fresh snapshots through the MCP tools, inspect funnels and events, and use experiment results in the next run.
+It can use Agent Analytics, PostHog, GA4, Mixpanel, SQL, CSV exports, product logs, screenshots summarized by the user, or a written data brief. It works best with Agent Analytics because the agent can pull fresh snapshots through the MCP tools.
 
 When using Agent Analytics data, Autoresearch should read Project Context before a snapshot and feed back only durable product truth after human correction or measured evidence. It should not store noisy round notes, weekly numbers, temporary spikes, pasted reports, PII, or unconfirmed guesses as project memory.
 

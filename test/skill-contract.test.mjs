@@ -43,6 +43,17 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /RFC 8628 Device Flow/);
     assert.match(setupAuth, /OAuth 2\.1 with PKCE/);
     assert.match(setupAuth, /RFC 8628 Device Flow/);
+    assert.match(readme, /Try with demo data/);
+    assert.match(setupAuth, /Try with demo data/);
+    assert.match(skill, /Try with demo data/);
+    assert.match(readme, /all 39 registered MCP tools/);
+    assert.match(setupAuth, /all 39 registered MCP tools/i);
+    assert.match(readme, /demo: true/);
+    assert.match(setupAuth, /demo: true/);
+    assert.match(readme, /persisted: false/);
+    assert.match(setupAuth, /persisted: false/);
+    assert.match(readme, /metered: false/);
+    assert.match(setupAuth, /metered: false/);
     assert.match(skill, /Do not ask for an API key/);
     assert.doesNotMatch(skill, /—|–/);
     assert.doesNotMatch(setupAuth, /—|–/);
@@ -575,7 +586,9 @@ describe('agent-analytics skill contract', () => {
     assert.match(skill, /not in the default agent scopes/);
     assert.match(skill, /`analytics:read` and `projects:write` are not enough/);
     assert.match(skill, /registered only when the session includes `erasures:write`/);
-    assert.match(skill, /not in the demo MCP/);
+    assert.match(skill, /On Demo, `erase_subject` is registered and callable/);
+    assert.match(skill, /stateless synthetic response with `demo: true` and `persisted: false`/);
+    assert.doesNotMatch(skill, /not in the demo MCP/);
     assert.match(skill, /Erasure needs manage or admin/);
     assert.match(skill, /That level grants the opt-in scope `erasures:write`/);
     assert.match(skill, /A read session gets 403 `FORBIDDEN_SCOPE`/);
@@ -700,7 +713,8 @@ describe('agent-analytics skill contract', () => {
     assert.doesNotMatch(skill, /POST \/sql/);
     assert.match(skill, /It is Pro/);
     assert.match(skill, /403 `PRO_REQUIRED` and that blocked call is not metered/);
-    assert.match(skill, /not registered on the demo MCP/);
+    assert.match(skill, /`run_sql` is registered and callable on Demo/);
+    assert.doesNotMatch(skill, /not registered on the demo MCP/);
     assert.match(skill, /SQL covers a time window, so pass `days` or a date range/);
     assert.match(skill, /`days` defaults to 7 and maxes at 90/);
     assert.match(skill, /`date_from` and `date_to` are `YYYY-MM-DD`/);
